@@ -167,7 +167,7 @@ class Command(BaseCommand):
             if (a := c.get("aplaz")) and iso(a.get("f")):
                 Deferral.objects.create(
                     tarjeta=card,
-                    fecha_original=iso(a.get("from")) or iso(a["f"]),
+                    fecha_original=iso(str(a.get("from") or "").removeprefix("inm:")) or iso(a["f"]),
                     nueva_fecha=iso(a["f"]),
                     intereses=money(a.get("int")),
                     comision=money(a.get("com")),

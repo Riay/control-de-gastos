@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from .models import BankSync, Card, Category, Debt, Goal, Movement, Recurring, Statement
+from .models import BankSync, Card, Category, Debt, Deferral, Goal, Movement, Recurring, Statement
 
 
 def _json(value):
@@ -17,9 +17,61 @@ def _json(value):
     return value
 
 
+def _deep(value):
+    if isinstance(value, dict):
+        return {str(_json(k)): _deep(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_deep(v) for v in value]
+    return _json(value)
+
+
 def dataclass_data(obj) -> dict:
     """Serializa un dataclass del dominio: Decimal → str (sin pérdida), date → ISO."""
-    return {k: _json(v) for k, v in asdict(obj).items()}
+    return _deep(asdict(obj))
+
+
+def occurrence_data(o) -> dict:
+    return {**dataclass_data(o), "falta": str(o.falta), "hecho": o.hecho, "parcial": o.parcial, "aplazada": o.aplazada}
+
+
+def fortnight_data(f) -> dict:
+    data = dataclass_data(f)
+    data["ocurrencias"] = [occurrence_data(o) for o in f.ocurrencias]
+    return data
+
+
+class PayOccurrenceSerializer(serializers.Serializer):
+    ocurrencia = serializers.DateField()
+    monto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), required=False)
+    fecha = serializers.DateField(required=False)
+    medio = serializers.PrimaryKeyRelatedField(queryset=Card.objects.all(), required=False, allow_null=True)
+
+
+class AdjustOccurrenceSerializer(serializers.Serializer):
+    ACCIONES = ("aplazar", "omitir", "monto", "restaurar")
+    ocurrencia = serializers.DateField()
+    accion = serializers.ChoiceField(choices=ACCIONES)
+    fecha = serializers.DateField(required=False)
+    monto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False)
+
+    def validate(self, attrs):
+        if attrs["accion"] == "aplazar" and not attrs.get("fecha"):
+            raise serializers.ValidationError({"fecha": "Elige la nueva fecha."})
+        if attrs["accion"] == "monto" and attrs.get("monto") is None:
+            raise serializers.ValidationError({"monto": "Escribe el monto de esta vez."})
+        return attrs
+
+
+class DeferralSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Deferral
+        fields = ["fecha_original", "nueva_fecha", "intereses", "comision", "cargado"]
+        read_only_fields = ["cargado"]
+
+    def validate(self, attrs):
+        if attrs["nueva_fecha"] <= attrs["fecha_original"]:
+            raise serializers.ValidationError({"nueva_fecha": "Elige una fecha posterior a la original."})
+        return attrs
 
 
 class CategorySerializer(serializers.ModelSerializer):

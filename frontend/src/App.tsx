@@ -3,14 +3,18 @@ import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useHealth, useLogout, useSession } from "./api/hooks";
 import { State } from "./components/State";
 import { UpdatePrompt } from "./components/UpdatePrompt";
+import { AgendaPage } from "./features/agenda/AgendaPage";
 import { LoginPage } from "./features/auth/LoginPage";
+import { FijosPage } from "./features/fijos/FijosPage";
 import { MovimientosPage } from "./features/movimientos/MovimientosPage";
 import { ResumenPage } from "./features/resumen/ResumenPage";
 import { TarjetasPage } from "./features/tarjetas/TarjetasPage";
 
 const NAV = [
   ["/", "Resumen"],
+  ["/agenda", "Agenda"],
   ["/tarjetas", "Tarjetas"],
+  ["/fijos", "Fijos"],
   ["/movimientos", "Movimientos"],
 ] as const;
 
@@ -43,7 +47,9 @@ export default function App() {
       <main className="page">
         <Routes>
           <Route path="/" element={<ResumenPage />} />
+          <Route path="/agenda" element={<AgendaPage />} />
           <Route path="/tarjetas" element={<TarjetasPage />} />
+          <Route path="/fijos" element={<FijosPage />} />
           <Route path="/movimientos" element={<MovimientosPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

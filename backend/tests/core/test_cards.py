@@ -188,3 +188,11 @@ def test_fechas_mensuales_con_cambio_de_mes_y_dia_31():
     assert next_due(terms, date(2026, 12, 4)) == date(2027, 1, 2)
     assert next_due(terms, date(2026, 12, 2)) == date(2026, 12, 2)
     assert next_cut(CardTerms(tasa_anual=Dec("1")), date(2026, 12, 4)) is None
+
+
+def test_cargos_en_proceso_cuentan_como_deuda():
+    terms = CardTerms(tasa_anual=Dec("60.93"), limite=Dec("20000"))
+    sync = BankSync(fecha=date(2026, 12, 4), saldo=Dec("17270"), en_proceso=Dec("615.54"))
+    st = card_status(terms, [], date(2026, 12, 4), sync=sync)
+    assert st.saldo == Dec("17885.54")
+    assert st.disponible == Dec("2114.46")  # lo que dice Banamex

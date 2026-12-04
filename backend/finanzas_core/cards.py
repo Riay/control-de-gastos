@@ -34,6 +34,8 @@ class CardStatus:
     abonado_estado: Decimal
     estado_vigente: bool
     fecha_limite: date | None
+    corte: date | None
+    inmediato: bool
     cargos_desde_corte: Decimal
     abonos_desde_corte: Decimal
     uso: Decimal
@@ -75,7 +77,7 @@ def card_status(
     pagado_previo = D(e.pagado_previo) if e else ZERO
 
     if anchor:
-        saldo = D(anchor.saldo)
+        saldo = D(anchor.saldo) + D(anchor.en_proceso)
     elif e:
         saldo = D(e.saldo) - pagado_previo
     else:
@@ -159,6 +161,8 @@ def card_status(
         abonado_estado=q(abonos_corte + pagado_previo) if vigente else ZERO,
         estado_vigente=vigente,
         fecha_limite=fecha_limite,
+        corte=e.corte if e else None,
+        inmediato=bool(e and e.inmediato),
         cargos_desde_corte=q(cargos_corte),
         abonos_desde_corte=q(abonos_corte),
         uso=(saldo / limite).quantize(Decimal("0.0001")) if limite > 0 else ZERO,

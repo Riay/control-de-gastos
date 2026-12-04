@@ -80,3 +80,117 @@ export type MonthSummary = {
   disponible: Money;
   por_categoria: Record<string, Money>;
 };
+
+export type Occurrence = {
+  recurrente_id: number;
+  nombre: string;
+  tipo: "gasto" | "ingreso";
+  original: IsoDate;
+  fecha: IsoDate;
+  numero: number;
+  total: number | null;
+  monto: Money;
+  pagado: Money;
+  pagado_efectivo: Money;
+  con_credito: boolean;
+  movimientos: number[];
+  falta: Money;
+  hecho: boolean;
+  parcial: boolean;
+  aplazada: boolean;
+};
+
+export type CardPayment = {
+  tarjeta_id: number;
+  nombre: string;
+  clave: IsoDate;
+  fecha: IsoDate;
+  real: boolean;
+  monto: Money;
+  pagado: Money;
+  falta: Money;
+  hecho: boolean;
+  vencido: boolean;
+  futuro: boolean;
+  semanal: boolean;
+  aplazado_de: IsoDate | null;
+  costo_aplazar: Money;
+  opcional: Money;
+};
+
+export type PlainMovement = {
+  id: number;
+  fecha: IsoDate;
+  tipo: MovementKind;
+  monto: Money;
+  nota: string;
+  con_credito: boolean;
+  programado: boolean;
+};
+
+export type Fortnight = {
+  desde: IsoDate;
+  hasta: IsoDate;
+  ocurrencias: Occurrence[];
+  programados: PlainMovement[];
+  tarjetas: CardPayment[];
+  entra: Money;
+  fijos: Money;
+  fijos_efectivo: Money;
+  pagado: Money;
+  tarjetas_pendiente: Money;
+  otros: Money;
+  arrastre: Money;
+  queda: Money;
+};
+
+export type Agenda = { mes: string; quincenas: [Fortnight, Fortnight] };
+
+export type Frequency = "unica" | "semanal" | "catorcenal" | "quincenal" | "mensual" | "bimestral" | "anual";
+
+export type Recurring = {
+  id: number;
+  nombre: string;
+  tipo: "gasto" | "ingreso";
+  monto: Money;
+  frecuencia: Frequency;
+  dia: number | null;
+  dia2: number | null;
+  desde: IsoDate | null;
+  fecha_unica: IsoDate | null;
+  num_pagos: number | null;
+  categoria: number | null;
+  medio: number | null;
+  activo: boolean;
+};
+
+export type DeferralQuote = {
+  intereses: Money;
+  comision: Money;
+  total_costo: Money;
+  total_a_pagar: Money;
+  minimo_vence_antes: boolean;
+};
+
+export type StatementInput = {
+  tarjeta: number;
+  corte: IsoDate;
+  limite_pago: IsoDate;
+  saldo: string;
+  pagado_previo: string;
+  no_intereses: string;
+  minimo: string;
+  intereses: string;
+  comisiones: string;
+  origen: "manual";
+};
+
+export type BankSyncInput = {
+  tarjeta: number;
+  fecha: IsoDate;
+  saldo: string;
+  disponible: string | null;
+  no_intereses: string | null;
+  minimo: string | null;
+  cargos_en_proceso: string;
+};

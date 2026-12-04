@@ -5,14 +5,15 @@ from __future__ import annotations
 import calendar
 from collections import defaultdict
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Q
 from django.utils import timezone
 
 import finanzas_core as core
+from finanzas_core.agenda import month_range as core_month_range
 
-from .models import BankSync, Card, Movement, Statement
+from .models import BankSync, Card, Category, Deferral, Movement, Recurring, Statement
 
 
 def today() -> date:
@@ -60,7 +61,9 @@ def statement_for(st: Statement | None) -> core.Statement | None:
 def sync_for(s: BankSync | None) -> core.BankSync | None:
     if s is None:
         return None
-    return core.BankSync(fecha=s.fecha, saldo=s.saldo, no_intereses=s.no_intereses, minimo=s.minimo)
+    return core.BankSync(
+        fecha=s.fecha, saldo=s.saldo, no_intereses=s.no_intereses, minimo=s.minimo, en_proceso=s.cargos_en_proceso
+    )
 
 
 def effective_movements(on: date):
@@ -122,3 +125,118 @@ def month_summary(year: int, month: int, on: date | None = None) -> core.MonthSu
         core.Entry(tipo, monto, cat, con_credito=medio_tipo == Card.Kind.CREDIT)
         for tipo, monto, cat, medio_tipo in rows
     )
+
+
+# --------------------------------------------------------------------------- agenda
+
+COSTO_APLAZAR_CATEGORIA = "Comisiones e intereses"
+
+
+def _iso(value) -> date | None:
+    try:
+        return date.fromisoformat(value) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
+def recurring_def(r: Recurring) -> core.RecurringDef:
+    ajustes = {}
+    for k, v in (r.ajustes or {}).items():
+        if (orig := _iso(k)) and isinstance(v, dict):
+            ajustes[orig] = core.Adjustment(
+                fecha=_iso(v.get("f")),
+                monto=core.D(v["monto"]) if v.get("monto") not in (None, "") else None,
+                omitir=bool(v.get("omit")),
+            )
+    return core.RecurringDef(
+        id=r.id,
+        nombre=r.nombre,
+        tipo=r.tipo,
+        monto=r.monto,
+        schedule=core.Schedule(
+            frecuencia=core.Frequency(r.frecuencia),
+            dia=r.dia,
+            dia2=r.dia2,
+            desde=r.desde,
+            num_pagos=r.num_pagos,
+            fecha_unica=r.fecha_unica,
+        ),
+        con_credito=bool(r.medio_id and r.medio.tipo == Card.Kind.CREDIT),
+        ajustes=ajustes,
+    )
+
+
+def agenda(year: int, month: int, on: date | None = None):
+    """Agenda del mes: (primera quincena, segunda quincena). 6 consultas en total."""
+    on = on or today()
+    first, last = core_month_range(year, month)
+    recs = [recurring_def(r) for r in Recurring.objects.filter(activo=True).select_related("medio")]
+
+    links: dict[tuple[int, date], list[core.LinkedPayment]] = defaultdict(list)
+    linked = Movement.objects.filter(
+        recurrente__isnull=False,
+        ocurrencia__range=(first - timedelta(days=100), last + timedelta(days=100)),
+    ).values_list("id", "recurrente_id", "ocurrencia", "fecha", "monto", "medio__tipo")
+    for mid, rid, occ, fecha, monto, medio_tipo in linked:
+        links[(rid, occ)].append(core.LinkedPayment(mid, fecha, monto, con_credito=medio_tipo == Card.Kind.CREDIT))
+    occs = core.month_occurrences(recs, links, year, month)
+
+    plain = [
+        core.PlainMovement(
+            id=mid,
+            fecha=fecha,
+            tipo=tipo,
+            monto=monto,
+            nota=nota or "",
+            con_credito=medio_tipo == Card.Kind.CREDIT,
+            programado=programado,
+        )
+        for mid, fecha, tipo, monto, nota, medio_tipo, programado in Movement.objects.filter(
+            recurrente__isnull=True, fecha__range=(first, last)
+        ).values_list("id", "fecha", "tipo", "monto", "nota", "medio__tipo", "programado")
+    ]
+
+    cards = list(Card.objects.filter(tipo=Card.Kind.CREDIT, activo=True).select_related("aplazamiento"))
+    statuses = statuses_for(cards, on)
+    pays: dict[int, list[tuple[date, object]]] = defaultdict(list)
+    for dest, fecha, monto in (
+        effective_movements(on)
+        .filter(tipo=Movement.Kind.CARD_PAYMENT, destino__in=cards, fecha__gte=on - timedelta(days=70))
+        .values_list("destino_id", "fecha", "monto")
+    ):
+        pays[dest].append((fecha, monto))
+    card_items = []
+    for c in cards:
+        ap = getattr(c, "aplazamiento", None)
+        card_items += core.card_payments(
+            c.id,
+            c.nombre,
+            terms_for(c),
+            core.PaymentPlan(c.plan_modo, c.plan_monto),
+            statuses[c.id],
+            pays[c.id],
+            year,
+            month,
+            on,
+            deferral=core.DeferralInfo(ap.fecha_original, ap.nueva_fecha, ap.intereses, ap.comision) if ap else None,
+        )
+    return core.fortnights(occs, plain, card_items, year, month)
+
+
+def charge_deferral_cost(card: Card, fecha: date) -> Movement | None:
+    """Al primer pago de una tarjeta aplazada, registra el costo estimado como cargo a la tarjeta."""
+    ap = Deferral.objects.filter(tarjeta=card, cargado=False).first()
+    if ap is None or ap.intereses + ap.comision <= 0:
+        return None
+    cat, _ = Category.objects.get_or_create(nombre=COSTO_APLAZAR_CATEGORIA, tipo=Category.Kind.EXPENSE)
+    mov = Movement.objects.create(
+        fecha=fecha,
+        tipo=Movement.Kind.EXPENSE,
+        monto=ap.intereses + ap.comision,
+        categoria=cat,
+        medio=card,
+        nota="Costo estimado por aplazar pago",
+    )
+    ap.cargado = True
+    ap.save(update_fields=["cargado", "actualizado"])
+    return mov

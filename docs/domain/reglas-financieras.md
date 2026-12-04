@@ -83,6 +83,37 @@ Un gasto con tarjeta de crédito **no** resta del disponible: se vuelve deuda y 
 
 Frecuencias: única, semanal, catorcenal, quincenal (dos días del mes), mensual, bimestral y anual. Un día que no existe en el mes se ajusta al último día (31 → 30 o 28/29). `num_pagos` limita el total de ocurrencias. Los ajustes de una ocurrencia (aplazar, omitir, otro monto) se guardan por su fecha original.
 
+## Agenda por quincena
+
+Implementación: `finanzas_core/agenda.py`. El mes se divide en **1–15** y **16–fin de mes**.
+
+| Concepto | Regla |
+|---|---|
+| Entra | Ingresos fijos del periodo (llegados o no) + ingresos programados + otros ingresos registrados |
+| Fijos y programados | Gastos fijos + gastos programados del periodo, por su monto completo |
+| Sale de tu bolsa | Lo pagado en efectivo o débito + lo que falta de fijos **que no van a crédito** + programados que no van a crédito |
+| Tarjetas | Lo que falta de cada pago de tarjeta del periodo (según su plan) |
+| Otros | Gastos en efectivo o débito, pagos a tarjetas y ahorro registrados que no son de un fijo |
+| Te queda | Entra − sale de tu bolsa − tarjetas − otros. La segunda quincena **arrastra** lo que quedó de la primera |
+
+### Ocurrencias de fijos
+
+- Una ocurrencia se identifica por **fijo + fecha original**. Pagarla crea un movimiento ligado a esa pareja; varios movimientos = abonos.
+- `falta = monto − pagado`. Está **hecha** cuando hay al menos un pago y no falta nada.
+- Ajustes de una sola fecha: **aplazar** (nueva fecha, puede cambiar de mes), **otro monto** u **omitir**. "Regresar fecha" borra el ajuste.
+
+### Pagos de tarjeta en la agenda
+
+- **Con estado de cuenta vigente:** el pago va en su fecha límite (o "ya" si es de pago inmediato). `falta = min(para no generar intereses, max(mínimo que falta, meta del plan − abonos))`. Si ya cubriste la meta del plan, la fila queda **cubierta** y lo que falta para no generar intereses se muestra como **opcional**.
+- **Sin estado vigente (estimado):** fecha = día de pago del mes; monto según el plan (mínimo estimado, monto fijo o todo el saldo); cuenta los pagos de los 25 días previos.
+- **Corte semanal:** después del estado vigente se agenda el siguiente ciclo. Con plan **fijo** se agenda cada semana hasta liquidar; con mínimo o total solo el siguiente, porque depende de lo que gastes.
+- **Aplazado:** la fila se mueve a la nueva fecha y suma intereses + comisión. Al registrar el primer pago se carga ese costo a la tarjeta (categoría *Comisiones e intereses*) para que el saldo cuadre con el banco.
+- Los meses pasados no muestran pagos de tarjeta: su historia está en Movimientos.
+
+### Cargos en proceso
+
+En "Actualizar con mi banco", si `límite − saldo − disponible > 0`, la diferencia son cargos que el banco ya descontó del disponible y aún no suma al saldo. Se guardan como `cargos_en_proceso` y **cuentan como deuda**. Ejemplo real (Joy): saldo $17,270, disponible $2,114.46, límite $20,000 → $615.54 en proceso.
+
 ## Redondeo
 
 `Decimal` en todos los cálculos y redondeo a centavos *half-up* solo al final, como los bancos.
