@@ -33,14 +33,19 @@ cp .env.example .env
 Llena `.env`:
 
 ```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # DJANGO_SECRET_KEY
-python3 -c "import secrets; print(secrets.token_urlsafe(24))"   # POSTGRES_PASSWORD
+python3 -c "import secrets; print(secrets.token_hex(32))"   # DJANGO_SECRET_KEY
+python3 -c "import secrets; print(secrets.token_hex(24))"   # POSTGRES_PASSWORD
 ```
 
-- `PUBLIC_HOST`: `finanzas.tudominio.com`
-- `CLOUDFLARE_TUNNEL_TOKEN`: el token del paso 2
-- `IMAGE_PREFIX`: `ghcr.io/<tu-usuario>` (en minúsculas)
-- `APP_TAG`: la versión a instalar, por ejemplo `0.1.0`
+- Comenta el bloque **Modo A** y activa el **Modo B** (servidor con túnel):
+  - `COMPOSE_PROFILES=tunnel`
+  - `PUBLIC_HOST=finanzas.tudominio.com`
+  - `PUBLIC_URL=https://finanzas.tudominio.com`
+  - `SECURE_COOKIES=true`
+  - `CLOUDFLARE_TUNNEL_TOKEN`: el token del paso 2
+- `APP_TAG`: la versión a instalar, por ejemplo `0.2.0`
+
+¿Solo quieres usarla en tu PC con Windows, sin túnel? Sigue [instalacion-windows.md](instalacion-windows.md).
 
 Si el repositorio es privado, autentica Docker con GHCR una vez (token con permiso `read:packages`):
 
@@ -89,5 +94,5 @@ Volver a la versión anterior: pon el `APP_TAG` previo y corre `./scripts/update
 | La página no carga desde fuera | `docker compose logs tunnel`; el túnel debe estar "Healthy" en Cloudflare |
 | Error 502 | `docker compose logs api`; quizá falló una migración (la versión nueva no arranca) |
 | "CSRF verification failed" | `PUBLIC_HOST` debe coincidir exactamente con el dominio que usas |
-| No puedo iniciar sesión por HTTP local | Es intencional: en producción las cookies son `Secure`; entra siempre por el dominio HTTPS |
+| No puedo iniciar sesión por HTTP local | Con `SECURE_COOKIES=true` las cookies son `Secure`: entra siempre por el dominio HTTPS |
 | Versión actual | Pie de la app o `curl https://finanzas.tudominio.com/api/health/` |

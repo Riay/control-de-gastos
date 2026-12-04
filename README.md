@@ -95,6 +95,8 @@ Las pruebas del motor usan montos de estados de cuenta reales, por ejemplo: Uno 
 4. En el servidor: `APP_TAG=X.Y.Z` y `./scripts/update.sh` (respalda, descarga y reinicia; las migraciones corren solas).
 5. La app avisa "Hay una versión nueva" y se actualiza con un clic.
 
+**¿Solo quieres usarla?** [Instalación en tu PC con Windows](docs/operations/instalacion-windows.md) (Docker Desktop, unos 20 minutos).
+
 Guías: [Despliegue en servidor propio](docs/operations/despliegue.md) · [Proceso de releases](docs/operations/releases.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Roadmap](docs/roadmap.md)
 
 ## Licencia
