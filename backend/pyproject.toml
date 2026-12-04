@@ -1,6 +1,6 @@
 [project]
 name = "mis-finanzas-api"
-version = "0.1.0" # x-release-please-version
+version = "0.2.0" # x-release-please-version
 description = "API de Mis Finanzas: control de gastos, tarjetas de crédito y metas de ahorro."
 requires-python = ">=3.12"
 dependencies = [

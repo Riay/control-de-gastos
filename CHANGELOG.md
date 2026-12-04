@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/Riay/control-de-gastos/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### Funciones nuevas
+
+* agenda quincenal y formularios (v0.2) ([#11](https://github.com/Riay/control-de-gastos/issues/11)) ([03474e1](https://github.com/Riay/control-de-gastos/commit/03474e15c04960fd74a8ac3a97a4a3b6da24b653))
+* **deploy:** modo solo esta PC y guía de instalación en Windows ([#13](https://github.com/Riay/control-de-gastos/issues/13)) ([8798f5f](https://github.com/Riay/control-de-gastos/commit/8798f5f265151de95c9d8d52d9638bb2272e03a5))
+
 ## 0.1.0 (2026-12-04)
 
 
