@@ -105,13 +105,15 @@ Cuando salga una versión (la app avisa **"Hay una versión nueva"** solo despu�
 
 ```powershell
 cd $HOME\control-de-gastos\deploy
-notepad .env                       # cambia APP_TAG=0.3.0 (por ejemplo)
+$version = "0.3.0"                 # la versión nueva, sin la "v"
+(Get-Content .env) -replace '^APP_TAG=.*', "APP_TAG=$version" | Set-Content .env
+Select-String -Path .env -Pattern '^APP_TAG'   # debe mostrar la versión nueva
 docker compose exec backup sh -c 'pg_dump --no-owner --clean --if-exists | gzip > /backups/pre-update-$(date +%Y%m%d-%H%M).sql.gz'
 docker compose pull
 docker compose up -d
 ```
 
-Las migraciones de la base de datos corren solas al arrancar. Para regresar a la versión anterior, pon el `APP_TAG` previo y repite `pull` y `up -d`.
+No edites `.env` con `notepad` en el mismo bloque de comandos: PowerShell no espera a que guardes y seguiría con la versión anterior. Las migraciones de la base de datos corren solas al arrancar. Después, regresa a la app: aparece **"Hay una versión nueva"** (o recarga con F5) → **Actualizar**. Para regresar a la versión anterior, pon el `APP_TAG` previo y repite `pull` y `up -d`.
 
 ## 8. Respaldos
 
