@@ -166,6 +166,8 @@ class CardPayment:
     semanal: bool = False
     aplazado_de: date | None = None
     costo_aplazar: Decimal = ZERO
+    opcional: Decimal = ZERO
+    """Ya cubriste lo que pide tu plan; esto falta para no generar intereses."""
 
 
 def plan_amount(terms: CardTerms, plan: PaymentPlan, st: CardStatus, real: bool, base: Decimal) -> Decimal:
@@ -200,7 +202,8 @@ def _real_item(card_id: int, nombre: str, terms: CardTerms, plan: PaymentPlan, s
         monto=q(st.abonado_estado + falta),
         pagado=st.abonado_estado,
         falta=q(falta),
-        hecho=st.para_no_intereses <= 0,
+        hecho=falta <= 0,
+        opcional=st.para_no_intereses if falta <= 0 else ZERO,
         vencido=st.inmediato,
         futuro=False,
         semanal=terms.ciclo is Cycle.WEEKLY,

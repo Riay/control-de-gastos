@@ -12,17 +12,22 @@ Estado de paridad con la versión 0 (artifact) y lo que sigue. Cada línea es un
 
 ## v0.2 — Agenda y captura
 
-- [ ] Agenda por quincena: fijos, programados y pagos de tarjeta con "Ya pagué", abonar, aplazar
-- [ ] Formularios en la PWA: tarjetas, estado de cuenta manual, actualizar con mi banco, plan de pago
-- [ ] Importar PDF de estados de cuenta y movimientos (crédito y débito) en el backend
+- [x] Agenda por quincena: fijos, programados y pagos de tarjeta con "Ya pagué", abonar, aplazar, omitir, otro monto, deshacer
+- [x] Aplazar pagos de tarjeta con cotización del servidor y cargo automático del costo al pagar
+- [x] Formularios en la PWA: tarjetas (ciclo mensual o semanal y plan de pago), estado de cuenta manual, actualizar con mi banco (con cargos en proceso), fijos y programados
 
-## v0.3 — Deudas y metas
+## v0.3 — Importación
+
+- [ ] Importar PDF de estados de cuenta y de movimientos (crédito y débito) en el backend, con detección de duplicados y reglas de categoría
+- [ ] Alta de categorías desde la PWA
+
+## v0.4 — Deudas y metas
 
 - [ ] Plan de deudas (avalancha / bola de nieve) con simulación
 - [ ] Convenios de liquidación
 - [ ] Meta España 2027: aportación necesaria por quincena y proyección
 
-## v0.4 — Operación
+## v0.5 — Operación
 
 - [ ] Notificaciones push de fechas límite (Web Push)
 - [ ] Modo sin conexión de solo lectura

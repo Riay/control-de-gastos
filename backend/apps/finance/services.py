@@ -61,7 +61,9 @@ def statement_for(st: Statement | None) -> core.Statement | None:
 def sync_for(s: BankSync | None) -> core.BankSync | None:
     if s is None:
         return None
-    return core.BankSync(fecha=s.fecha, saldo=s.saldo, no_intereses=s.no_intereses, minimo=s.minimo)
+    return core.BankSync(
+        fecha=s.fecha, saldo=s.saldo, no_intereses=s.no_intereses, minimo=s.minimo, en_proceso=s.cargos_en_proceso
+    )
 
 
 def effective_movements(on: date):

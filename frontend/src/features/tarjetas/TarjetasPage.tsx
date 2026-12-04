@@ -1,14 +1,19 @@
-import type { Card } from "../../api/types";
+import { useState } from "react";
+
 import { useCards } from "../../api/hooks";
+import type { Card } from "../../api/types";
 import { State } from "../../components/State";
 import { money, money0, shortDate, toNumber } from "../../lib/format";
+import { CardFormModal, StatementModal, SyncModal } from "./CardForms";
+
+type Dialog = { kind: "edit" | "edo" | "sync"; card?: Card } | null;
 
 function cycleText(c: Card): string {
   if (c.ciclo === "semanal") return `Corte semanal · ${c.dias_pago ?? 0} días para pagar`;
   return [c.dia_corte && `corta el ${c.dia_corte}`, c.dia_pago && `paga el ${c.dia_pago}`].filter(Boolean).join(" · ");
 }
 
-function CreditCard({ c }: { c: Card }) {
+function CreditCard({ c, open }: { c: Card; open: (d: Dialog) => void }) {
   const e = c.estado;
   if (!e) return null;
   const uso = toNumber(e.uso);
@@ -18,7 +23,19 @@ function CreditCard({ c }: { c: Card }) {
         <h3>{c.nombre}</h3>
         <span className="mut">
           Tasa {toNumber(c.tasa_anual)}% · {cycleText(c)}
+          {!c.activo && " · inactiva"}
         </span>
+        <div className="acts grow-left">
+          <button className="sm" onClick={() => open({ kind: "edo", card: c })}>
+            Capturar estado de cuenta
+          </button>
+          <button className="sm" onClick={() => open({ kind: "sync", card: c })}>
+            Actualizar con mi banco
+          </button>
+          <button className="ghost sm" onClick={() => open({ kind: "edit", card: c })}>
+            Editar
+          </button>
+        </div>
       </header>
       <dl className="kv">
         <div>
@@ -63,6 +80,8 @@ function CreditCard({ c }: { c: Card }) {
 
 export function TarjetasPage() {
   const cards = useCards();
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const close = () => setDialog(null);
   if (cards.isPending) return <State kind="loading">Cargando tarjetas…</State>;
   if (cards.isError) return <State kind="error">{cards.error.message}</State>;
   const credit = cards.data.filter((c) => c.tipo === "credito");
@@ -73,13 +92,16 @@ export function TarjetasPage() {
     <>
       <div className="bar">
         <h1>Tarjetas y cuentas</h1>
+        <button className="pri" onClick={() => setDialog({ kind: "edit" })}>
+          Agregar tarjeta o cuenta
+        </button>
       </div>
       {credit.length === 0 ? (
-        <State kind="empty">Aún no tienes tarjetas de crédito. Agrégalas desde el administrador o importa tu respaldo.</State>
+        <State kind="empty">Aún no tienes tarjetas de crédito. Agrégalas con el botón de arriba o importa tu respaldo.</State>
       ) : (
         <div className="cards">
           {ranking.map((c) => (
-            <CreditCard key={c.id} c={c} />
+            <CreditCard key={c.id} c={c} open={setDialog} />
           ))}
         </div>
       )}
@@ -88,11 +110,20 @@ export function TarjetasPage() {
           <h2>Cuentas de débito</h2>
           <ul className="plain">
             {debit.map((c) => (
-              <li key={c.id}>{c.nombre}</li>
+              <li key={c.id}>
+                {c.nombre}
+                {c.ultimos4 && <span className="mut"> · {c.ultimos4}</span>}{" "}
+                <button className="ghost sm" onClick={() => setDialog({ kind: "edit", card: c })}>
+                  Editar
+                </button>
+              </li>
             ))}
           </ul>
         </section>
       )}
+      {dialog?.kind === "edit" && <CardFormModal card={dialog.card} onClose={close} />}
+      {dialog?.kind === "edo" && dialog.card && <StatementModal card={dialog.card} onClose={close} />}
+      {dialog?.kind === "sync" && dialog.card && <SyncModal card={dialog.card} onClose={close} />}
     </>
   );
 }

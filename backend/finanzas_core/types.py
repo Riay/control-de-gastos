@@ -74,6 +74,8 @@ class BankSync:
     saldo: Decimal
     no_intereses: Decimal | None = None
     minimo: Decimal | None = None
+    en_proceso: Decimal = ZERO
+    """Cargos que el banco ya descontó del disponible pero aún no suma al saldo."""
 
 
 @dataclass(frozen=True)

@@ -58,6 +58,13 @@ class TestPagosDeTarjeta:
         jan = card_payments(1, "Uno", UNO, plan, st, [], 2027, 1, HOY)
         assert [(i.fecha, i.falta) for i in jan] == [(date(2027, 1, 3), Dec("14.28"))]
 
+    def test_plan_cubierto_deja_el_resto_como_opcional(self):
+        from finanzas_core import Txn, TxnKind
+
+        st = card_status(UNO, [Txn(date(2026, 12, 4), TxnKind.PAYMENT, Dec("125.86"))], HOY, statement=UNO_EDO)
+        it = card_payments(1, "Uno", UNO, PaymentPlan(), st, [], 2026, 12, HOY)[0]
+        assert it.hecho and it.falta == Dec("0.00") and it.opcional == Dec("1088.42")
+
     def test_mensual_vencido_y_aplazado(self):
         st = card_status(DIDI, [], HOY, saldo_inicial=Dec("2649.52"))
         items = card_payments(2, "DiDi", DIDI, PaymentPlan(), st, [], 2026, 12, HOY)

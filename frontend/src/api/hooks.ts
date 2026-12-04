@@ -1,7 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "./client";
-import type { Card, Category, Health, MonthSummary, Movement, Paginated, Session } from "./types";
+import type {
+  Agenda,
+  BankSyncInput,
+  Card,
+  Category,
+  DeferralQuote,
+  Health,
+  MonthSummary,
+  Movement,
+  Paginated,
+  Recurring,
+  Session,
+  StatementInput,
+} from "./types";
 
 export const keys = {
   session: ["session"] as const,
@@ -10,6 +23,8 @@ export const keys = {
   categories: ["categories"] as const,
   summary: (mes: string) => ["summary", mes] as const,
   movements: (mes: string) => ["movements", mes] as const,
+  agenda: (mes: string) => ["agenda", mes] as const,
+  recurring: ["recurring"] as const,
 };
 
 export const useSession = () => useQuery({ queryKey: keys.session, queryFn: () => api<Session>("/auth/session/") });
@@ -25,6 +40,84 @@ export const useMovements = (mes: string) =>
     queryFn: () => api<Paginated<Movement>>(`/v1/movimientos/?mes=${mes}&limit=500`),
   });
 
+export const useAgenda = (mes: string) =>
+  useQuery({ queryKey: keys.agenda(mes), queryFn: () => api<Agenda>(`/v1/agenda/?mes=${mes}`) });
+export const useRecurring = () => useQuery({ queryKey: keys.recurring, queryFn: () => api<Recurring[]>("/v1/fijos/") });
+
+/**
+ * Mutación que, al terminar, refresca todo lo que se muestra. Un pago toca agenda, tarjetas,
+ * resumen y movimientos a la vez; para un solo usuario es más simple y seguro refrescar todo.
+ */
+function useWrite<TVars, TOut = unknown>(fn: (v: TVars) => Promise<TOut>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "session" && q.queryKey[0] !== "health" }),
+  });
+}
+
+export const usePayOccurrence = () =>
+  useWrite((v: { id: number; ocurrencia: string; monto?: string; fecha?: string; medio?: number | null }) => {
+    const { id, ...body } = v;
+    return api<Movement>(`/v1/fijos/${id}/pagar/`, { method: "POST", json: body });
+  });
+
+export const useAdjustOccurrence = () =>
+  useWrite(
+    (v: { id: number; ocurrencia: string; accion: "aplazar" | "omitir" | "monto" | "restaurar"; fecha?: string; monto?: string }) => {
+      const { id, ...body } = v;
+      return api<Recurring>(`/v1/fijos/${id}/ajustar/`, { method: "POST", json: body });
+    },
+  );
+
+export const useSaveRecurring = () =>
+  useWrite((v: Partial<Recurring>) =>
+    v.id
+      ? api<Recurring>(`/v1/fijos/${v.id}/`, { method: "PATCH", json: v })
+      : api<Recurring>("/v1/fijos/", { method: "POST", json: v }),
+  );
+export const useDeleteRecurring = () => useWrite((id: number) => api<void>(`/v1/fijos/${id}/`, { method: "DELETE" }));
+
+/** Guarda un movimiento. Refresca agenda, resumen, tarjetas y movimientos. */
+export const useCreateMovement = () =>
+  useWrite((body: NewMovement) => api<Movement>("/v1/movimientos/", { method: "POST", json: body }));
+export const useDeleteMovement = () =>
+  useWrite((m: Movement) => api<void>(`/v1/movimientos/${m.id}/`, { method: "DELETE" }));
+
+export const usePatchMovement = () =>
+  useWrite((v: { id: number } & Partial<Movement>) => {
+    const { id, ...body } = v;
+    return api<Movement>(`/v1/movimientos/${id}/`, { method: "PATCH", json: body });
+  });
+export const useDeleteMovementById = () =>
+  useWrite((id: number) => api<void>(`/v1/movimientos/${id}/`, { method: "DELETE" }));
+
+export const useSaveCard = () =>
+  useWrite((v: Partial<Card>) => {
+    const { estado: _estado, ...body } = v;
+    return v.id
+      ? api<Card>(`/v1/tarjetas/${v.id}/`, { method: "PATCH", json: body })
+      : api<Card>("/v1/tarjetas/", { method: "POST", json: body });
+  });
+
+export const useCreateStatement = () =>
+  useWrite((v: StatementInput) => api<unknown>("/v1/estados/", { method: "POST", json: v }));
+export const useCreateSync = () =>
+  useWrite((v: BankSyncInput) => api<unknown>("/v1/sincronizaciones/", { method: "POST", json: v }));
+
+export const useDefer = () =>
+  useWrite((v: { id: number; fecha_original: string; nueva_fecha: string; intereses: string; comision: string }) => {
+    const { id, ...body } = v;
+    return api<unknown>(`/v1/tarjetas/${id}/aplazamiento/`, { method: "PUT", json: body });
+  });
+export const useUndefer = () =>
+  useWrite((id: number) => api<void>(`/v1/tarjetas/${id}/aplazamiento/`, { method: "DELETE" }));
+
+export const quoteDeferral = (id: number, original: string, nueva: string) =>
+  api<DeferralQuote>(`/v1/tarjetas/${id}/cotizar-aplazamiento/?fecha_original=${original}&nueva_fecha=${nueva}`);
+
+export type NewMovement = Omit<Movement, "id" | "categoria_nombre" | "medio_nombre">;
+
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
@@ -39,34 +132,5 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api<void>("/auth/logout/", { method: "POST" }),
     onSuccess: () => qc.clear(),
-  });
-}
-
-export type NewMovement = Omit<Movement, "id" | "categoria_nombre" | "medio_nombre">;
-
-/** Guarda un movimiento y refresca todo lo que depende de él (resumen, tarjetas, lista). */
-export function useCreateMovement() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: NewMovement) => api<Movement>("/v1/movimientos/", { method: "POST", json: body }),
-    onSuccess: (m) => {
-      const mes = m.fecha.slice(0, 7);
-      void qc.invalidateQueries({ queryKey: keys.movements(mes) });
-      void qc.invalidateQueries({ queryKey: keys.summary(mes) });
-      void qc.invalidateQueries({ queryKey: keys.cards });
-    },
-  });
-}
-
-export function useDeleteMovement() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (m: Movement) => api<void>(`/v1/movimientos/${m.id}/`, { method: "DELETE" }),
-    onSuccess: (_r, m) => {
-      const mes = m.fecha.slice(0, 7);
-      void qc.invalidateQueries({ queryKey: keys.movements(mes) });
-      void qc.invalidateQueries({ queryKey: keys.summary(mes) });
-      void qc.invalidateQueries({ queryKey: keys.cards });
-    },
   });
 }

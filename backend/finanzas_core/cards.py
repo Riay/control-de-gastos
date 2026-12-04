@@ -77,7 +77,7 @@ def card_status(
     pagado_previo = D(e.pagado_previo) if e else ZERO
 
     if anchor:
-        saldo = D(anchor.saldo)
+        saldo = D(anchor.saldo) + D(anchor.en_proceso)
     elif e:
         saldo = D(e.saldo) - pagado_previo
     else:
