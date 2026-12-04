@@ -1,0 +1,122 @@
+/* Dirección visual: herramienta de trabajo para revisar dinero a diario en PC.
+   Franja cobalto como única nota de color, tablas densas, cifras tabulares, rojo solo para exceso. */
+
+:root {
+  --ink: #12151c;
+  --mut: #5b6372;
+  --line: #dde1e8;
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --cobalt: #1240e0;
+  --cobalt-ink: #0b2ea8;
+  --red: #c0262d;
+  --ok: #157347;
+  --radius: 6px;
+  --font: "IBM Plex Sans", system-ui, sans-serif;
+  --display: "Space Grotesk", var(--font);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 15px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+h1, h2, h3, .brand, .headline { font-family: var(--display); letter-spacing: -0.01em; }
+h1 { font-size: 26px; margin: 0; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+h3 { font-size: 17px; margin: 0; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mut { color: var(--mut); }
+.small { font-size: 13px; }
+.red { color: var(--red); }
+.ok { color: var(--ok); }
+.r { text-align: right; }
+.show-sm { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+
+button {
+  font: 600 14px var(--font); border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: var(--radius); padding: 8px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--mut); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button.pri { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+button.pri:hover { background: var(--cobalt-ink); }
+button.ghost { background: transparent; }
+button.sm { padding: 4px 10px; font-size: 13px; }
+button.on-band { color: #fff; border-color: rgb(255 255 255 / 0.4); }
+
+input, select {
+  font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: #fff; color: var(--ink);
+}
+label { display: grid; gap: 4px; font-size: 13px; color: var(--mut); font-weight: 600; }
+
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+.band { background: var(--cobalt); color: #fff; }
+.band-in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 24px; padding: 10px 20px; }
+.brand { font-weight: 700; font-size: 18px; }
+.band nav { display: flex; gap: 4px; flex: 1; }
+.band nav a { color: rgb(255 255 255 / 0.8); text-decoration: none; padding: 6px 12px; border-radius: var(--radius); font-weight: 600; }
+.band nav a.active, .band nav a:hover { color: #fff; background: rgb(255 255 255 / 0.14); }
+.page { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; flex: 1; }
+.foot { text-align: center; color: var(--mut); font-size: 12px; padding: 12px; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.month { display: flex; align-items: center; gap: 6px; }
+.month-label { min-width: 11em; text-align: center; font-weight: 600; }
+
+.headline { font-size: 22px; margin: 0 0 16px; }
+.headline b { font-size: 34px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0; }
+.kpis > div { background: var(--panel); padding: 12px 14px; }
+.kpis dt, .kv dt { font-size: 12px; color: var(--mut); }
+.kpis dd, .kv dd { margin: 2px 0 0; font-size: 19px; font-weight: 600; }
+.note { color: var(--mut); font-size: 13px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-top: 20px; }
+.scroll { overflow-x: auto; }
+table.dense { width: 100%; border-collapse: collapse; }
+.dense th, .dense td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.dense th { font-size: 12px; color: var(--mut); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.dense th.r, .dense td.r { text-align: right; }
+.dense tfoot td { font-weight: 600; border-bottom: 0; }
+.dense tbody tr:hover { background: #fafbfc; }
+.pill { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 99px; font-size: 11px; color: var(--mut); }
+
+.cards { display: grid; gap: 16px; }
+.card-item { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cobalt); border-radius: var(--radius); padding: 16px; }
+.card-item header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 12px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0 0 12px; }
+.kv small { color: var(--mut); }
+.meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--cobalt); }
+.meter i.hi { background: var(--red); }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+.form-grid h2, .form-grid .wide { grid-column: 1 / -1; }
+.actions { display: flex; justify-content: flex-end; }
+.err { color: var(--red); margin: 0; font-weight: 600; }
+ul.plain { margin: 0; padding-left: 18px; }
+
+.state { padding: 24px; text-align: center; color: var(--mut); }
+.state-error { color: var(--red); font-weight: 600; }
+
+.login { min-height: 100vh; display: grid; place-items: center; background: var(--cobalt); padding: 20px; }
+.login-card { background: var(--panel); width: min(360px, 100%); padding: 28px; border-radius: var(--radius); display: grid; gap: 14px; }
+.login-card h1 { color: var(--cobalt); }
+
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 14px; border-radius: var(--radius); display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+.toast .ghost { color: #fff; border-color: rgb(255 255 255 / 0.4); }
+
+@media (max-width: 640px) {
+  .band-in { flex-wrap: wrap; gap: 8px; padding: 8px 14px; }
+  .band nav { order: 3; flex-basis: 100%; overflow-x: auto; }
+  .page { padding: 16px 12px 40px; }
+  .headline b { font-size: 28px; }
+  .month-label { min-width: 0; }
+  .hide-sm { display: none; }
+  .show-sm { display: block; }
+  .dense th, .dense td { padding: 8px 6px; }
+}

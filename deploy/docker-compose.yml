@@ -1,0 +1,78 @@
+# Despliegue en servidor propio. Uso: ver docs/operations/despliegue.md
+#   docker compose --env-file .env up -d
+name: mis-finanzas
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  db:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: finanzas
+      POSTGRES_USER: finanzas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finanzas -d finanzas"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    <<: *restart
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/mis-finanzas-api:${APP_TAG:-latest}
+    build:
+      context: ../backend
+      args:
+        APP_VERSION: ${APP_TAG:-dev}
+    environment:
+      DATABASE_URL: postgres://finanzas:${POSTGRES_PASSWORD}@db:5432/finanzas
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Define DJANGO_SECRET_KEY en .env}
+      DJANGO_ALLOWED_HOSTS: ${PUBLIC_HOST:?Define PUBLIC_HOST en .env},localhost,127.0.0.1,api
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://${PUBLIC_HOST}
+      TZ: America/Mexico_City
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *restart
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/mis-finanzas-web:${APP_TAG:-latest}
+    build: ../frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    # Solo escucha en la máquina: el acceso desde fuera entra por el túnel (HTTPS).
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  tunnel:
+    <<: *restart
+    image: cloudflare/cloudflared:2025.11.1
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Define CLOUDFLARE_TUNNEL_TOKEN en .env}
+    depends_on: [web]
+
+  backup:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      PGHOST: db
+      PGUSER: finanzas
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: finanzas
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

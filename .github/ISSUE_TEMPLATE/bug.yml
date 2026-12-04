@@ -1,0 +1,18 @@
+name: Error
+description: Algo calcula o se comporta mal
+labels: [bug]
+body:
+  - type: textarea
+    id: que
+    attributes: { label: Qué pasó, description: Incluye montos y fechas si es un cálculo. }
+    validations: { required: true }
+  - type: textarea
+    id: esperado
+    attributes: { label: Qué esperabas, description: "Ej. lo que muestra la app del banco." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Versión, description: Aparece al pie de la app. }
+  - type: dropdown
+    id: dispositivo
+    attributes: { label: Dispositivo, options: [PC, Celular, Ambos] }

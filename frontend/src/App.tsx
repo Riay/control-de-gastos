@@ -1,0 +1,55 @@
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+
+import { useHealth, useLogout, useSession } from "./api/hooks";
+import { State } from "./components/State";
+import { UpdatePrompt } from "./components/UpdatePrompt";
+import { LoginPage } from "./features/auth/LoginPage";
+import { MovimientosPage } from "./features/movimientos/MovimientosPage";
+import { ResumenPage } from "./features/resumen/ResumenPage";
+import { TarjetasPage } from "./features/tarjetas/TarjetasPage";
+
+const NAV = [
+  ["/", "Resumen"],
+  ["/tarjetas", "Tarjetas"],
+  ["/movimientos", "Movimientos"],
+] as const;
+
+export default function App() {
+  const session = useSession();
+  const health = useHealth();
+  const logout = useLogout();
+
+  if (session.isPending) return <State kind="loading">Cargando…</State>;
+  if (session.isError) return <State kind="error">No hay conexión con el servidor. Revisa que esté encendido.</State>;
+  if (!session.data.authenticated) return <LoginPage />;
+
+  return (
+    <div className="shell">
+      <header className="band">
+        <div className="band-in">
+          <span className="brand">Mis Finanzas</span>
+          <nav aria-label="Secciones">
+            {NAV.map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === "/"}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <button className="ghost on-band" onClick={() => logout.mutate()}>
+            Salir
+          </button>
+        </div>
+      </header>
+      <main className="page">
+        <Routes>
+          <Route path="/" element={<ResumenPage />} />
+          <Route path="/tarjetas" element={<TarjetasPage />} />
+          <Route path="/movimientos" element={<MovimientosPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      <footer className="foot">v{health.data?.version ?? "—"}</footer>
+      <UpdatePrompt />
+    </div>
+  );
+}
