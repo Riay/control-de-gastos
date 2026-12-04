@@ -7,18 +7,46 @@
       "changelog-path": "CHANGELOG.md",
       "include-v-in-tag": true,
       "extra-files": [
-        { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" },
+        {
+          "type": "json",
+          "path": "frontend/package.json",
+          "jsonpath": "$.version"
+        },
         "backend/pyproject.toml",
         "backend/config/settings/base.py"
       ],
       "changelog-sections": [
-        { "type": "feat", "section": "Funciones nuevas" },
-        { "type": "fix", "section": "Correcciones" },
-        { "type": "perf", "section": "Rendimiento" },
-        { "type": "refactor", "section": "Mantenimiento", "hidden": false },
-        { "type": "docs", "section": "Documentación", "hidden": false },
-        { "type": "chore", "section": "Otros", "hidden": true }
-      ]
+        {
+          "type": "feat",
+          "section": "Funciones nuevas"
+        },
+        {
+          "type": "fix",
+          "section": "Correcciones"
+        },
+        {
+          "type": "perf",
+          "section": "Rendimiento"
+        },
+        {
+          "type": "refactor",
+          "section": "Mantenimiento",
+          "hidden": false
+        },
+        {
+          "type": "docs",
+          "section": "Documentación",
+          "hidden": false
+        },
+        {
+          "type": "chore",
+          "section": "Otros",
+          "hidden": true
+        }
+      ],
+      "release-as": "0.1.0",
+      "include-component-in-tag": false
     }
-  }
+  },
+  "pull-request-title-pattern": "chore: release ${version}"
 }
