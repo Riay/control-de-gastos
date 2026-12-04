@@ -1,5 +1,8 @@
 # Control de Gastos · Mis Finanzas
 
+[![CI](https://github.com/Riay/control-de-gastos/actions/workflows/ci.yml/badge.svg)](https://github.com/Riay/control-de-gastos/actions/workflows/ci.yml)
+[![Release](https://github.com/Riay/control-de-gastos/actions/workflows/release.yml/badge.svg)](https://github.com/Riay/control-de-gastos/actions/workflows/release.yml)
+[![Última versión](https://img.shields.io/github/v/release/Riay/control-de-gastos?color=1240e0&label=versi%C3%B3n)](https://github.com/Riay/control-de-gastos/releases)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-1240e0)
 ![Django 5.2 LTS](https://img.shields.io/badge/django-5.2_LTS-1240e0)
 ![React 19](https://img.shields.io/badge/react-19-1240e0)
