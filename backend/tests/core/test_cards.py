@@ -127,10 +127,22 @@ class TestTarjetaMensual:
         assert st.para_no_intereses == Dec("2715.05")
         assert st.cargos_desde_corte == Dec("3152.88")
 
-    def test_estado_vencido_sin_pagar_deja_de_ser_vigente(self):
-        terms = CardTerms(tasa_anual=Dec("60"), limite=Dec("10000"), dia_corte=15, dia_pago=5)
-        edo = Statement(date(2026, 11, 15), date(2026, 12, 5), Dec("1000"), Dec("1000"), Dec("150"))
-        assert not card_status(terms, [], date(2026, 12, 6), statement=edo).estado_vigente
+    def test_estado_sigue_vigente_tras_la_fecha_limite_hasta_el_siguiente_corte(self):
+        """Caso NOW Invex: corte 12 nov, límite 2 dic, pagó el mínimo el 3 dic."""
+        terms = CardTerms(tasa_anual=Dec("40"), limite=Dec("25000"), dia_corte=12, dia_pago=2)
+        edo = Statement(date(2026, 11, 12), date(2026, 12, 2), Dec("23343.93"), Dec("23343.93"), Dec("1800"))
+        sin_pagar = card_status(terms, [], date(2026, 12, 4), statement=edo)
+        assert sin_pagar.estado_vigente and sin_pagar.vencido
+        assert sin_pagar.minimo == Dec("1800.00")
+        pago = Txn(date(2026, 12, 3), TxnKind.PAYMENT, Dec("1800"))
+        st = card_status(terms, [pago], date(2026, 12, 4), statement=edo)
+        assert st.estado_vigente and not st.vencido
+        assert st.minimo == Dec("0.00")
+        assert st.saldo == Dec("21543.93")
+        assert st.para_no_intereses == Dec("21543.93")
+        assert st.abonado_estado == Dec("1800.00")
+        # Al llegar el siguiente corte (12 dic) el estado deja de ser vigente
+        assert not card_status(terms, [pago], date(2026, 12, 12), statement=edo).estado_vigente
 
     def test_pago_inmediato_sigue_vigente(self):
         terms = CardTerms(tasa_anual=Dec("60"), limite=Dec("10000"), dia_corte=15)

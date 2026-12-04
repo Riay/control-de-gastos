@@ -89,7 +89,9 @@ table.dense { width: 100%; border-collapse: collapse; }
 .card-item { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cobalt); border-radius: var(--radius); padding: 16px; }
 .card-item header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 12px; }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 0 0 12px; }
-.kv small { color: var(--mut); }
+.kv small { color: var(--mut); display: block; }
+.kv small.red { color: var(--red); }
+.edo-line { margin: 0 0 8px; }
 .meter { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--cobalt); }
 .meter i.hi { background: var(--red); }

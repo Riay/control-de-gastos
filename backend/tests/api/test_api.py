@@ -135,3 +135,10 @@ def test_capturar_el_mismo_corte_actualiza_el_estado(api, uno):
     assert api.get(f"/api/v1/estados/?tarjeta={uno}").data["count"] == 1
     estado = api.get(f"/api/v1/tarjetas/{uno}/").data["estado"]
     assert estado["para_no_intereses"] == "1400.00"
+
+
+def test_filtrar_pagos_a_una_tarjeta_despues_del_corte(api, uno):
+    for f in ("2026-11-29", "2026-12-03"):
+        api.post("/api/v1/movimientos/", {"fecha": f, "tipo": "pago", "monto": "100", "destino": uno}, format="json")
+    r = api.get(f"/api/v1/movimientos/?tipo=pago&destino={uno}&despues_de=2026-11-30")
+    assert [m["fecha"] for m in r.data["results"]] == ["2026-12-03"]

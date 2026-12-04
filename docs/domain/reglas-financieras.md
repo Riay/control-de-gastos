@@ -37,13 +37,15 @@ mínimo = min(saldo, max(1.5 % × revolvente + intereses_del_ciclo,
 
 ## Estado de cuenta vigente
 
-Un estado es vigente si **no ha ocurrido otro corte** después de él y **no ha pasado la fecha límite** (o es de pago inmediato). Mientras es vigente, sus montos reales ganan sobre los estimados:
+Un estado es vigente mientras **no haya ocurrido otro corte** después de él, aunque ya haya pasado su fecha límite (los bancos lo usan así hasta el siguiente corte). Si pasó la fecha límite y el mínimo no está cubierto, se marca **vencido**. Mientras es vigente, sus montos reales ganan sobre los estimados:
 
 ```
 para_no_intereses = no_intereses_estado − pagado_previo − abonos_después_del_corte
 mínimo            = mínimo_estado        − pagado_previo − abonos_después_del_corte
 saldo             = saldo_estado − pagado_previo + cargos − abonos (después del corte)
 ```
+
+Ejemplo real (NOW Invex, corte 12 nov, límite 2 dic, mínimo $1,800 pagado el 3 dic): al 4 dic el estado sigue vigente, el mínimo queda cubierto y la deuda es 23,343.93 − 1,800 = **$21,543.93**. El pago registrado ya se resta: no se repite en "Ya pagado".
 
 Ejemplo real (Uno, corte 30 nov, límite 6 dic): saldo $1,360.53, pagado previo $146.25, mínimo 20 % = $272.11 → para no generar intereses **$1,214.28**, mínimo **$125.86**.
 

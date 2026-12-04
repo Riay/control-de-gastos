@@ -1,10 +1,13 @@
 import { useState } from "react";
 
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "../../api/client";
 import { useCreateStatement, useCreateSync, useSaveCard } from "../../api/hooks";
-import type { Card } from "../../api/types";
+import type { Card, Movement, Paginated } from "../../api/types";
 import { Field, MoneyInput } from "../../components/fields";
 import { Modal } from "../../components/Modal";
-import { addDays, money, todayIso, toNumber } from "../../lib/format";
+import { addDays, money, shortDate, todayIso, toNumber } from "../../lib/format";
 
 const s = (v: string | number | null | undefined) => (v == null ? "" : String(v));
 const n = (v: string) => (v === "" ? null : v);
@@ -230,7 +233,18 @@ export function StatementModal({ card, onClose }: { card: Card; onClose: () => v
     comisiones: "",
   });
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
-  const falta = f.no_intereses ? Math.max(0, toNumber(f.no_intereses) - toNumber(f.pagado_previo)) : null;
+  // Pagos ya registrados a esta tarjeta después del corte: se restan solos, no hay que repetirlos.
+  const pagos = useQuery({
+    queryKey: ["pagos-tras-corte", card.id, f.corte],
+    queryFn: () =>
+      api<Paginated<Movement>>(`/v1/movimientos/?tipo=pago&destino=${card.id}&despues_de=${f.corte}&limit=100`),
+    enabled: /^\d{4}-\d{2}-\d{2}$/.test(f.corte),
+  });
+  const registrados = (pagos.data?.results ?? []).filter((m) => !m.programado);
+  const yaRegistrado = registrados.reduce((a, m) => a + toNumber(m.monto), 0);
+  const falta = f.no_intereses
+    ? Math.max(0, toNumber(f.no_intereses) - toNumber(f.pagado_previo) - yaRegistrado)
+    : null;
   const minPct = card.minimo_pct && f.saldo ? (toNumber(card.minimo_pct) * toNumber(f.saldo)) / 100 : null;
 
   const submit = () =>
@@ -285,6 +299,13 @@ export function StatementModal({ card, onClose }: { card: Card; onClose: () => v
           <MoneyInput value={f.comisiones} onChange={set("comisiones")} placeholder="0" />
         </Field>
       </div>
+      {yaRegistrado > 0 && (
+        <p className={toNumber(f.pagado_previo) > 0 ? "warn" : "note"}>
+          Ya registraste {money(yaRegistrado)} en pagos a esta tarjeta después del corte (
+          {registrados.map((m) => shortDate(m.fecha)).join(", ")}). Se restan solos: en "Ya pagado" pon solo abonos que{" "}
+          <b>no</b> hayas registrado aquí.
+        </p>
+      )}
       {falta != null && (
         <p className="note">
           Te faltará para no generar intereses: <b className="num">{money(falta)}</b>. Debe coincidir con tu banco.

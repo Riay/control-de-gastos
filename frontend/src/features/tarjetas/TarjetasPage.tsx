@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useCards } from "../../api/hooks";
 import type { Card } from "../../api/types";
 import { State } from "../../components/State";
-import { money, money0, shortDate, toNumber } from "../../lib/format";
+import { money, money0, shortDate, todayIso, toNumber } from "../../lib/format";
 import { CardFormModal, StatementModal, SyncModal } from "./CardForms";
 
 type Dialog = { kind: "edit" | "edo" | "sync"; card?: Card } | null;
@@ -49,11 +49,18 @@ function CreditCard({ c, open }: { c: Card; open: (d: Dialog) => void }) {
         <div>
           <dt>{e.estado_vigente ? "Te falta para no pagar intereses" : "Para no pagar intereses"}</dt>
           <dd className="num">{money(e.para_no_intereses)}</dd>
-          {e.fecha_limite && <small>antes del {shortDate(e.fecha_limite)}</small>}
+          {e.fecha_limite && (
+            <small>{e.fecha_limite < todayIso() ? `el límite fue el ${shortDate(e.fecha_limite)}` : `antes del ${shortDate(e.fecha_limite)}`}</small>
+          )}
         </div>
         <div>
           <dt>{e.estado_vigente ? "Te falta del mínimo" : "Mínimo aprox."}</dt>
-          <dd className={`num ${toNumber(e.minimo) > 0 ? "red" : "ok"}`}>{money(e.minimo)}</dd>
+          {e.estado_vigente && toNumber(e.minimo) <= 0 ? (
+            <dd className="num ok">Cubierto</dd>
+          ) : (
+            <dd className={`num ${toNumber(e.minimo) > 0 ? "red" : "ok"}`}>{money(e.minimo)}</dd>
+          )}
+          {e.vencido && <small className="red">Vencido: el banco cobra cargo por atraso</small>}
         </div>
         <div>
           <dt>Intereses si solo pagas el mínimo</dt>
@@ -64,6 +71,14 @@ function CreditCard({ c, open }: { c: Card; open: (d: Dialog) => void }) {
           <dd className="num">{money(e.msi_mensual)}</dd>
         </div>
       </dl>
+      {e.estado_vigente && e.corte && e.fecha_limite ? (
+        <p className="mut small edo-line">
+          Estado de cuenta del {shortDate(e.corte)} · límite {shortDate(e.fecha_limite)} · mínimo {money(e.minimo_estado)} · abonado{" "}
+          {money(e.abonado_estado)}
+        </p>
+      ) : (
+        <p className="mut small edo-line">Sin estado de cuenta vigente: los montos son estimados. Captura el más reciente.</p>
+      )}
       <div className="meter" role="meter" aria-valuenow={Math.round(uso * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Uso del límite">
         <i className={uso > 0.7 ? "hi" : ""} style={{ width: `${Math.min(100, uso * 100)}%` }} />
       </div>

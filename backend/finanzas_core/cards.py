@@ -5,7 +5,9 @@ Reglas (México):
   En ciclo semanal se usan 7 días: saldo × tasa / 360 × 7 × IVA.
 - Pago mínimo estimado (regla Banxico) = max(1.5 % del revolvente + intereses, 1.25 % del límite)
   + mensualidades MSI. Si la tarjeta define `minimo_pct`, también se compara contra ese % del saldo.
-- Si hay un estado de cuenta vigente, sus montos reales ganan sobre los estimados.
+- Si hay un estado de cuenta vigente, sus montos reales ganan sobre los estimados. Un estado sigue
+  vigente hasta el siguiente corte, aunque ya haya pasado su fecha límite (así lo usan los bancos);
+  si queda mínimo pendiente después de la fecha límite, se marca como vencido.
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ class CardStatus:
     no_intereses_estado: Decimal
     abonado_estado: Decimal
     estado_vigente: bool
+    vencido: bool
+    """Pasó la fecha límite del estado vigente y el mínimo no está cubierto."""
     fecha_limite: date | None
     corte: date | None
     inmediato: bool
@@ -134,7 +138,7 @@ def card_status(
     fecha_limite = None
     minimo_estado = no_int_estado = ZERO
 
-    if e and cuts_cycle == 0 and (today <= e.limite_pago or e.inmediato):
+    if e and cuts_cycle == 0:
         vigente = True
         fecha_limite = e.limite_pago
         minimo_estado = pos((e.minimo_con_msi or e.minimo) - pagado_previo)
@@ -160,6 +164,7 @@ def card_status(
         no_intereses_estado=q(no_int_estado),
         abonado_estado=q(abonos_corte + pagado_previo) if vigente else ZERO,
         estado_vigente=vigente,
+        vencido=vigente and (e.inmediato or today > e.limite_pago) and minimo > 0,
         fecha_limite=fecha_limite,
         corte=e.corte if e else None,
         inmediato=bool(e and e.inmediato),
