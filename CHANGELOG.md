@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1](https://github.com/Riay/control-de-gastos/compare/v0.3.0...v0.3.1) (2026-12-04)
+
+
+### Correcciones
+
+* menú completo en celular y release automático ([#18](https://github.com/Riay/control-de-gastos/issues/18)) ([d1cd529](https://github.com/Riay/control-de-gastos/commit/d1cd529fa16713350d087a967adf35431fed8b1a))
+
+
+### Documentación
+
+* actualizar la versión en Windows sin abrir notepad ([#16](https://github.com/Riay/control-de-gastos/issues/16)) ([0a16ae7](https://github.com/Riay/control-de-gastos/commit/0a16ae726573caa60f233620684c38d83057af70))
+
 ## [0.3.0](https://github.com/Riay/control-de-gastos/compare/v0.2.0...v0.3.0) (2026-12-04)
 
 
