@@ -30,11 +30,13 @@ gitGraph
 
 ## Liberar
 
-1. Haz merge de tus PRs a `main`.
-2. release-please abre o actualiza el PR **"chore(main): release X.Y.Z"** con el CHANGELOG.
-3. Revisa el CHANGELOG y haz merge de ese PR.
-4. Automáticamente: etiqueta `vX.Y.Z`, GitHub Release e imágenes `ghcr.io/<owner>/control-de-gastos-{api,web}:X.Y.Z` y `:latest`.
-5. En el servidor: `APP_TAG=X.Y.Z` y `./scripts/update.sh`.
+Totalmente automático desde v0.3.0:
+
+1. Un PR con CI verde se fusiona a `main`.
+2. El workflow **Release** abre el PR **"chore: release X.Y.Z"** con el CHANGELOG, lo fusiona solo, crea la etiqueta `vX.Y.Z` y el GitHub Release, y publica `ghcr.io/<owner>/control-de-gastos-{api,web}:X.Y.Z` y `:latest`.
+3. En el servidor o PC: `APP_TAG=X.Y.Z`, `docker compose pull` y `docker compose up -d` (ver [instalacion-windows.md](instalacion-windows.md)).
+
+Si el release no salió (por ejemplo, GitHub caído), vuelve a correrlo desde **Actions → Release → Run workflow**.
 
 ## Lista de verificación de un release
 

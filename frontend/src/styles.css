@@ -162,7 +162,8 @@ tr.sel td { background: #f3f6ff; }
 
 @media (max-width: 640px) {
   .band-in { flex-wrap: wrap; gap: 8px; padding: 8px 14px; }
-  .band nav { order: 3; flex-basis: 100%; overflow-x: auto; }
+  .band nav { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 2px 0; }
+  .band nav a { padding: 6px 9px; font-size: 14px; }
   .page { padding: 16px 12px 40px; }
   .headline b { font-size: 28px; }
   .month-label { min-width: 0; }

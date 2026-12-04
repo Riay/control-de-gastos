@@ -16,7 +16,7 @@ const NAV = [
   ["/agenda", "Agenda"],
   ["/tarjetas", "Tarjetas"],
   ["/fijos", "Fijos"],
-  ["/deudas", "Plan de deudas"],
+  ["/deudas", "Deudas"],
   ["/movimientos", "Movimientos"],
 ] as const;
 
