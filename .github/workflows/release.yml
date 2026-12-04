@@ -1,12 +1,20 @@
-# Versionado automático con Conventional Commits:
+# Versionado y publicación automáticos con Conventional Commits:
 #   feat: → versión menor · fix: → parche · feat!: / BREAKING CHANGE → mayor
-# release-please abre un PR "chore(main): release X.Y.Z" con el CHANGELOG. Al aprobarlo se crea
-# la etiqueta vX.Y.Z, el release de GitHub y se publican las imágenes en GHCR.
+# En cada push a main:
+#   1. release-please abre (o actualiza) el PR "chore: release X.Y.Z" con el CHANGELOG.
+#   2. Este mismo workflow lo fusiona: nadie tiene que aprobarlo a mano (decisión de Yair, dic 2026).
+#   3. Se crea la etiqueta vX.Y.Z y el GitHub Release, y se publican las imágenes en GHCR.
+# El merge hecho con GITHUB_TOKEN no dispara otro workflow, por eso el release se crea aquí mismo.
 name: Release
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -17,14 +25,33 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     outputs:
-      created: ${{ steps.rp.outputs.release_created }}
-      version: ${{ steps.rp.outputs.version }}
+      created: ${{ steps.rp.outputs.release_created || steps.publish.outputs.release_created }}
+      version: ${{ steps.rp.outputs.version || steps.publish.outputs.version }}
     steps:
       - id: rp
         uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      - name: Fusionar el PR de release
+        id: merge
+        if: steps.rp.outputs.pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ fromJSON(steps.rp.outputs.pr).number }}
+        run: |
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --merge
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      - name: Crear etiqueta y release
+        id: publish
+        if: steps.merge.outputs.merged == 'true'
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-pull-request: true
 
   images:
     needs: release-please
