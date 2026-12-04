@@ -143,7 +143,8 @@ class BankSyncViewSet(viewsets.ModelViewSet):
 
 
 class MovementViewSet(viewsets.ModelViewSet):
-    """Filtros: ?mes=AAAA-MM &medio=<id|efectivo> &tipo=gasto|ingreso|pago|ahorro."""
+    """Filtros: ?mes=AAAA-MM &medio=<id|efectivo> &tipo=gasto|ingreso|pago|ahorro
+    &destino=<id> &despues_de=AAAA-MM-DD."""
 
     serializer_class = MovementSerializer
 
@@ -163,6 +164,10 @@ class MovementViewSet(viewsets.ModelViewSet):
             qs = qs.filter(medio__isnull=True) if medio == "efectivo" else qs.filter(medio_id=medio)
         if tipo := p.get("tipo"):
             qs = qs.filter(tipo=tipo)
+        if destino := p.get("destino"):
+            qs = qs.filter(destino_id=destino)
+        if desde := p.get("despues_de"):
+            qs = qs.filter(fecha__gt=parse_date(desde, "despues_de"))
         return qs
 
 

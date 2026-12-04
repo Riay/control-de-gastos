@@ -18,7 +18,10 @@ export type CardStatus = {
   no_intereses_estado: Money;
   abonado_estado: Money;
   estado_vigente: boolean;
+  vencido: boolean;
   fecha_limite: IsoDate | null;
+  corte: IsoDate | null;
+  inmediato: boolean;
   cargos_desde_corte: Money;
   abonos_desde_corte: Money;
   uso: string;

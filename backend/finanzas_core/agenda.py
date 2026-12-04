@@ -204,7 +204,7 @@ def _real_item(card_id: int, nombre: str, terms: CardTerms, plan: PaymentPlan, s
         falta=q(falta),
         hecho=falta <= 0,
         opcional=st.para_no_intereses if falta <= 0 else ZERO,
-        vencido=st.inmediato,
+        vencido=st.vencido,
         futuro=False,
         semanal=terms.ciclo is Cycle.WEEKLY,
     )

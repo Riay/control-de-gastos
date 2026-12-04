@@ -82,9 +82,13 @@ export function ResumenPage() {
                 {pagos.map(({ c, e }) => (
                   <tr key={c.id}>
                     <td>{c.nombre}</td>
-                    <td className="num">{e.fecha_limite ? shortDate(e.fecha_limite) : <span className="mut">sin estado</span>}</td>
+                    <td className="num">
+                      {e.fecha_limite ? shortDate(e.fecha_limite) : <span className="mut">sin estado</span>}
+                      {e.vencido && <b className="red small"> vencido</b>}
+                    </td>
                     <td className={`r num ${toNumber(e.minimo) > 0 ? "red" : "ok"}`}>
                       {toNumber(e.minimo) > 0 ? money(e.minimo) : "Cubierto"}
+                      {!e.estado_vigente && toNumber(e.minimo) > 0 && <small className="sub mut">estimado</small>}
                     </td>
                     <td className="r num">{money(e.para_no_intereses)}</td>
                     <td className="r num">{money(e.saldo)}</td>
