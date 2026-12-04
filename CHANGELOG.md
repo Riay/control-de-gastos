@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Riay/control-de-gastos/compare/v0.2.0...v0.3.0) (2026-12-04)
+
+
+### Funciones nuevas
+
+* plan de deudas con avalancha y bola de nieve, y deudas sin fecha ([#14](https://github.com/Riay/control-de-gastos/issues/14)) ([0f78df7](https://github.com/Riay/control-de-gastos/commit/0f78df769a0bf1f5faf95f311100378c4bc3645e))
+
 ## [0.2.0](https://github.com/Riay/control-de-gastos/compare/v0.1.0...v0.2.0) (2026-12-04)
 
 
