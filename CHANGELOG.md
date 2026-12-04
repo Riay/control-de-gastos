@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/Riay/control-de-gastos/compare/v0.3.1...v0.3.2) (2026-12-04)
+
+
+### Correcciones
+
+* el estado de cuenta sigue vigente después de la fecha límite ([#19](https://github.com/Riay/control-de-gastos/issues/19)) ([b01945c](https://github.com/Riay/control-de-gastos/commit/b01945cba9f241a53100a2579eceda7930805c91))
+
 ## [0.3.1](https://github.com/Riay/control-de-gastos/compare/v0.3.0...v0.3.1) (2026-12-04)
 
 
