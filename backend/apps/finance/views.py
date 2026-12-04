@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.db.models import DecimalField, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from rest_framework import status as http
 from rest_framework import viewsets
 from rest_framework.decorators import action, api_view
@@ -105,7 +108,22 @@ class CardViewSet(viewsets.ModelViewSet):
 
 
 class StatementViewSet(viewsets.ModelViewSet):
+    """Estados de cuenta. Capturar uno con un corte que ya existe lo actualiza (200) en vez de duplicarlo."""
+
     serializer_class = StatementSerializer
+
+    def create(self, request, *args, **kwargs):
+        ser = self.get_serializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        existing = Statement.objects.filter(tarjeta=d["tarjeta"], corte=d["corte"]).first()
+        if existing is None:
+            self.perform_create(ser)
+            return Response(ser.data, status=http.HTTP_201_CREATED)
+        ser = self.get_serializer(existing, data=request.data)
+        ser.is_valid(raise_exception=True)
+        ser.save()
+        return Response(ser.data, status=http.HTTP_200_OK)
 
     def get_queryset(self):
         qs = Statement.objects.select_related("tarjeta")
@@ -207,9 +225,19 @@ class RecurringViewSet(viewsets.ModelViewSet):
 
 
 class DebtViewSet(viewsets.ModelViewSet):
-    queryset = Debt.objects.all()
+    """Deudas sin fecha (préstamos personales). `abonado` suma sus movimientos ya hechos."""
+
     serializer_class = DebtSerializer
     pagination_class = None
+
+    def get_queryset(self):
+        return Debt.objects.annotate(
+            abonado=Coalesce(
+                Sum("movimientos__monto", filter=Q(movimientos__programado=False)),
+                Value(Decimal("0")),
+                output_field=DecimalField(max_digits=12, decimal_places=2),
+            )
+        ).order_by("tipo", "nombre")
 
 
 class GoalViewSet(viewsets.ModelViewSet):
@@ -224,6 +252,33 @@ def agenda(request: Request) -> Response:
     y, m = parse_month(request.query_params.get("mes"))
     q1, q2 = services.agenda(y, m)
     return Response({"mes": f"{y:04d}-{m:02d}", "quincenas": [fortnight_data(q1), fortnight_data(q2)]})
+
+
+@api_view(["GET"])
+def payoff_plan(request: Request) -> Response:
+    """Plan de deudas. ?monto=6000&estrategia=avalancha|bola_de_nieve (monto por defecto: el sugerido)."""
+    raw = request.query_params.get("monto")
+    try:
+        monto = core.D(raw) if raw else None
+    except InvalidOperation as exc:
+        raise ValidationError({"monto": "Escribe un monto válido."}) from exc
+    if monto is not None and monto < 0:
+        raise ValidationError({"monto": "El monto no puede ser negativo."})
+    try:
+        estrategia = core.Strategy(request.query_params.get("estrategia") or core.Strategy.AVALANCHE)
+    except ValueError as exc:
+        raise ValidationError({"estrategia": "Usa avalancha o bola_de_nieve."}) from exc
+    plan = services.payoff_plan(monto, estrategia)
+    return Response(
+        {
+            "deudas": [dataclass_data(d) for d in plan["deudas"]],
+            "minimos": str(plan["minimos"]),
+            "sugerido": str(plan["sugerido"]),
+            "presupuesto": str(plan["presupuesto"]),
+            "estrategia": plan["estrategia"].value,
+            "resultados": {k.value: dataclass_data(v) for k, v in plan["resultados"].items()},
+        }
+    )
 
 
 @api_view(["GET"])

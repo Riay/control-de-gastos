@@ -22,6 +22,7 @@ from .cards import CardStatus, card_status, estimate_minimum, payoff_periods, pe
 from .cycles import next_cut, next_due
 from .deferral import DeferralQuote, quote_deferral
 from .money import IVA, D, q
+from .payoff import DebtInput, PaidOff, PayoffResult, Strategy, minimum_total, simulate, suggested_budget
 from .recurring import Frequency, Schedule, occurrences
 from .summary import Entry, MonthSummary, month_summary
 from .types import BankSync, CardTerms, Cycle, MsiPlan, Statement, Txn, TxnKind
@@ -35,6 +36,7 @@ __all__ = [
     "CardTerms",
     "Cycle",
     "D",
+    "DebtInput",
     "DeferralInfo",
     "DeferralQuote",
     "Entry",
@@ -44,17 +46,21 @@ __all__ = [
     "MonthSummary",
     "MsiPlan",
     "Occurrence",
+    "PaidOff",
     "PaymentPlan",
+    "PayoffResult",
     "PlainMovement",
     "RecurringDef",
     "Schedule",
     "Statement",
+    "Strategy",
     "Txn",
     "TxnKind",
     "card_payments",
     "card_status",
     "estimate_minimum",
     "fortnights",
+    "minimum_total",
     "month_occurrences",
     "month_summary",
     "next_cut",
@@ -64,4 +70,6 @@ __all__ = [
     "period_rate",
     "q",
     "quote_deferral",
+    "simulate",
+    "suggested_budget",
 ]

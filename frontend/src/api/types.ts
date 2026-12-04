@@ -63,6 +63,7 @@ export type Movement = {
   meses: number;
   nota: string;
   programado: boolean;
+  deuda?: number | null;
 };
 
 export type Category = { id: number; nombre: string; tipo: "gasto" | "ingreso"; presupuesto_mensual: Money | null };
@@ -193,4 +194,36 @@ export type BankSyncInput = {
   no_intereses: string | null;
   minimo: string | null;
   cargos_en_proceso: string;
+};
+
+export type Strategy = "avalancha" | "bola_de_nieve";
+
+export type PayoffResult = {
+  estrategia: Strategy;
+  presupuesto: Money;
+  meses: number;
+  intereses: Money;
+  termina: boolean;
+  falta_para_minimos: boolean;
+  orden: { nombre: string; mes: number }[];
+  serie: Money[];
+};
+
+export type PayoffPlan = {
+  deudas: { nombre: string; saldo: Money; tasa_anual: string }[];
+  minimos: Money;
+  sugerido: Money;
+  presupuesto: Money;
+  estrategia: Strategy;
+  resultados: Record<Strategy, PayoffResult>;
+};
+
+export type Debt = {
+  id: number;
+  nombre: string;
+  tipo: "debo" | "me_deben";
+  monto: Money;
+  nota: string;
+  abonado: Money;
+  falta: Money;
 };

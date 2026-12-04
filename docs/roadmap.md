@@ -16,18 +16,23 @@ Estado de paridad con la versión 0 (artifact) y lo que sigue. Cada línea es un
 - [x] Aplazar pagos de tarjeta con cotización del servidor y cargo automático del costo al pagar
 - [x] Formularios en la PWA: tarjetas (ciclo mensual o semanal y plan de pago), estado de cuenta manual, actualizar con mi banco (con cargos en proceso), fijos y programados
 
-## v0.3 — Importación
+## v0.3 — Plan de deudas
+
+- [x] Simulación avalancha contra bola de nieve con los saldos reales de cada tarjeta: fecha en que quedas sin deudas, intereses totales, orden de liquidación y gráfica mes a mes
+- [x] Deudas sin fecha (préstamos, tandas, lo que te deben) con abonos y pagos programados
+- [x] Aviso de versión nueva al volver a la app y cada hora
+
+## v0.4 — Importación
 
 - [ ] Importar PDF de estados de cuenta y de movimientos (crédito y débito) en el backend, con detección de duplicados y reglas de categoría
 - [ ] Alta de categorías desde la PWA
 
-## v0.4 — Deudas y metas
+## v0.5 — Metas y convenios
 
-- [ ] Plan de deudas (avalancha / bola de nieve) con simulación
 - [ ] Convenios de liquidación
 - [ ] Meta España 2027: aportación necesaria por quincena y proyección
 
-## v0.5 — Operación
+## v0.6 — Operación
 
 - [ ] Notificaciones push de fechas límite (Web Push)
 - [ ] Modo sin conexión de solo lectura
