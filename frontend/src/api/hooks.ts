@@ -6,14 +6,17 @@ import type {
   BankSyncInput,
   Card,
   Category,
+  Debt,
   DeferralQuote,
   Health,
   MonthSummary,
   Movement,
   Paginated,
+  PayoffPlan,
   Recurring,
   Session,
   StatementInput,
+  Strategy,
 } from "./types";
 
 export const keys = {
@@ -25,6 +28,8 @@ export const keys = {
   movements: (mes: string) => ["movements", mes] as const,
   agenda: (mes: string) => ["agenda", mes] as const,
   recurring: ["recurring"] as const,
+  debts: ["debts"] as const,
+  payoff: (monto: string, est: Strategy) => ["payoff", monto, est] as const,
 };
 
 export const useSession = () => useQuery({ queryKey: keys.session, queryFn: () => api<Session>("/auth/session/") });
@@ -55,6 +60,22 @@ function useWrite<TVars, TOut = unknown>(fn: (v: TVars) => Promise<TOut>) {
     onSuccess: () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "session" && q.queryKey[0] !== "health" }),
   });
 }
+
+export const useDebts = () => useQuery({ queryKey: keys.debts, queryFn: () => api<Debt[]>("/v1/deudas/") });
+export const usePayoffPlan = (monto: string, estrategia: Strategy) =>
+  useQuery({
+    queryKey: keys.payoff(monto, estrategia),
+    queryFn: () =>
+      api<PayoffPlan>(`/v1/plan-deudas/?estrategia=${estrategia}${monto ? `&monto=${encodeURIComponent(monto)}` : ""}`),
+    placeholderData: (prev) => prev,
+  });
+export const useSaveDebt = () =>
+  useWrite((v: Partial<Debt>) =>
+    v.id
+      ? api<Debt>(`/v1/deudas/${v.id}/`, { method: "PATCH", json: v })
+      : api<Debt>("/v1/deudas/", { method: "POST", json: v }),
+  );
+export const useDeleteDebt = () => useWrite((id: number) => api<void>(`/v1/deudas/${id}/`, { method: "DELETE" }));
 
 export const usePayOccurrence = () =>
   useWrite((v: { id: number; ocurrencia: string; monto?: string; fecha?: string; medio?: number | null }) => {

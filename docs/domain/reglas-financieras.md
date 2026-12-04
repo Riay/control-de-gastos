@@ -114,6 +114,27 @@ Implementación: `finanzas_core/agenda.py`. El mes se divide en **1–15** y **1
 
 En "Actualizar con mi banco", si `límite − saldo − disponible > 0`, la diferencia son cargos que el banco ya descontó del disponible y aún no suma al saldo. Se guardan como `cargos_en_proceso` y **cuentan como deuda**. Ejemplo real (Joy): saldo $17,270, disponible $2,114.46, límite $20,000 → $615.54 en proceso.
 
+## Plan de deudas
+
+Implementación: `finanzas_core/payoff.py`. Simula mes a mes con los saldos de hoy, **sin compras nuevas**:
+
+1. Cada tarjeta genera intereses: `(saldo − MSI pendiente) × tasa / 12 × 1.16`.
+2. Se paga el **mínimo de todas** (regla Banxico + mensualidades MSI).
+3. Lo que sobra del presupuesto va completo a la tarjeta prioritaria:
+   - **Avalancha:** primero la tasa más alta. Minimiza intereses.
+   - **Bola de nieve:** primero el saldo más chico. Liquida antes una tarjeta.
+4. Una tarjeta se considera liquidada con saldo ≤ $1.
+
+- **Presupuesto sugerido:** suma de mínimos redondeada a la centena + $1,000.
+- **No termina:** si después de 24 meses la deuda no bajó respecto a 12 meses antes, o si pasan 30 años.
+- **Ejemplo real** (dic 2026: DiDi, NOW Invex, Joy y Uno, $31,692 en total), pagando $3,600 al mes:
+  - avalancha: 14 meses y $15,542.57 de intereses;
+  - bola de nieve: 14 meses y $16,230.76.
+
+## Deudas sin fecha
+
+Préstamos personales sin intereses. `falta = monto − abonos ya hechos` (los movimientos ligados a la deuda que no están programados). Un abono con fecha futura queda **programado** y aparece en la Agenda.
+
 ## Redondeo
 
 `Decimal` en todos los cálculos y redondeo a centavos *half-up* solo al final, como los bancos.

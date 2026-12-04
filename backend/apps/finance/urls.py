@@ -16,5 +16,6 @@ router.register("metas", views.GoalViewSet, basename="meta")
 urlpatterns = [
     path("resumen/", views.summary, name="resumen"),
     path("agenda/", views.agenda, name="agenda"),
+    path("plan-deudas/", views.payoff_plan, name="plan-deudas"),
     *router.urls,
 ]

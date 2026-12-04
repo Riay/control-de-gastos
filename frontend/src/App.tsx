@@ -5,6 +5,7 @@ import { State } from "./components/State";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { AgendaPage } from "./features/agenda/AgendaPage";
 import { LoginPage } from "./features/auth/LoginPage";
+import { DeudasPage } from "./features/deudas/DeudasPage";
 import { FijosPage } from "./features/fijos/FijosPage";
 import { MovimientosPage } from "./features/movimientos/MovimientosPage";
 import { ResumenPage } from "./features/resumen/ResumenPage";
@@ -15,6 +16,7 @@ const NAV = [
   ["/agenda", "Agenda"],
   ["/tarjetas", "Tarjetas"],
   ["/fijos", "Fijos"],
+  ["/deudas", "Plan de deudas"],
   ["/movimientos", "Movimientos"],
 ] as const;
 
@@ -50,6 +52,7 @@ export default function App() {
           <Route path="/agenda" element={<AgendaPage />} />
           <Route path="/tarjetas" element={<TarjetasPage />} />
           <Route path="/fijos" element={<FijosPage />} />
+          <Route path="/deudas" element={<DeudasPage />} />
           <Route path="/movimientos" element={<MovimientosPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

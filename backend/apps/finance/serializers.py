@@ -117,6 +117,9 @@ class StatementSerializer(serializers.ModelSerializer):
     class Meta:
         model = Statement
         exclude = ["creado", "actualizado"]
+        # Un estado por tarjeta y corte: capturarlo otra vez lo reemplaza (ver StatementViewSet.create),
+        # así que no se valida como duplicado.
+        validators = []
 
     def validate(self, attrs):
         saldo = attrs.get("saldo", getattr(self.instance, "saldo", 0))
@@ -166,9 +169,16 @@ class RecurringSerializer(serializers.ModelSerializer):
 
 
 class DebtSerializer(serializers.ModelSerializer):
+    abonado = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    falta = serializers.SerializerMethodField()
+
     class Meta:
         model = Debt
         exclude = ["creado", "actualizado"]
+
+    def get_falta(self, obj) -> str:
+        abonado = getattr(obj, "abonado", None) or Decimal("0")
+        return str(max(Decimal("0"), obj.monto - abonado).quantize(Decimal("0.01")))
 
 
 class GoalSerializer(serializers.ModelSerializer):

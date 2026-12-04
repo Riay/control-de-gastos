@@ -123,3 +123,15 @@ class TestMovimientosYResumen:
         Movement.objects.create(fecha=date(2026, 12, 1), tipo="gasto", monto=2)
         assert api.get("/api/v1/movimientos/?mes=2026-12").data["count"] == 1
         assert api.get("/api/v1/movimientos/?mes=diciembre").status_code == 400
+
+
+def test_capturar_el_mismo_corte_actualiza_el_estado(api, uno):
+    body = {
+        "tarjeta": uno, "corte": "2026-11-30", "limite_pago": "2026-12-06", "saldo": "1400.00",
+        "pagado_previo": "0", "no_intereses": "1400.00", "minimo": "280.00",
+    }  # fmt: skip
+    r = api.post("/api/v1/estados/", body, format="json")
+    assert r.status_code == 200, r.data
+    assert api.get(f"/api/v1/estados/?tarjeta={uno}").data["count"] == 1
+    estado = api.get(f"/api/v1/tarjetas/{uno}/").data["estado"]
+    assert estado["para_no_intereses"] == "1400.00"

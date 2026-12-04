@@ -240,3 +240,35 @@ def charge_deferral_cost(card: Card, fecha: date) -> Movement | None:
     ap.cargado = True
     ap.save(update_fields=["cargado", "actualizado"])
     return mov
+
+
+# --------------------------------------------------------------------------- plan de deudas
+
+
+def payoff_plan(budget, strategy: core.Strategy, on: date | None = None) -> dict:
+    """Simula ambas estrategias con los saldos actuales de las tarjetas de crédito activas."""
+    cards = list(Card.objects.filter(tipo=Card.Kind.CREDIT, activo=True))
+    statuses = statuses_for(cards, on)
+    debts = [
+        core.DebtInput(
+            nombre=c.nombre,
+            saldo=statuses[c.id].saldo,
+            tasa_anual=c.tasa_anual,
+            limite=c.limite,
+            msi_pendiente=statuses[c.id].msi_pendiente,
+            msi_mensual=statuses[c.id].msi_mensual,
+        )
+        for c in cards
+        if statuses[c.id].saldo > 1
+    ]
+    sugerido = core.suggested_budget(debts)
+    budget = core.D(budget) if budget not in (None, "") else sugerido
+    results = {s: core.simulate(debts, budget, s) for s in core.Strategy}
+    return {
+        "deudas": debts,
+        "minimos": core.minimum_total(debts),
+        "sugerido": sugerido,
+        "presupuesto": budget,
+        "estrategia": strategy,
+        "resultados": results,
+    }
