@@ -1,5 +1,7 @@
-# Despliegue en servidor propio. Uso: ver docs/operations/despliegue.md
-#   docker compose --env-file .env up -d
+# Despliegue en servidor propio o en tu PC.
+#   Solo esta PC:        docs/operations/instalacion-windows.md
+#   Servidor con túnel:  docs/operations/despliegue.md  (COMPOSE_PROFILES=tunnel en .env)
+#   docker compose up -d
 name: mis-finanzas
 
 x-restart: &restart
@@ -31,8 +33,9 @@ services:
     environment:
       DATABASE_URL: postgres://finanzas:${POSTGRES_PASSWORD}@db:5432/finanzas
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Define DJANGO_SECRET_KEY en .env}
-      DJANGO_ALLOWED_HOSTS: ${PUBLIC_HOST:?Define PUBLIC_HOST en .env},localhost,127.0.0.1,api
-      DJANGO_CSRF_TRUSTED_ORIGINS: https://${PUBLIC_HOST}
+      DJANGO_ALLOWED_HOSTS: ${PUBLIC_HOST:-localhost},localhost,127.0.0.1,api
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${PUBLIC_URL:-http://localhost:8080}
+      DJANGO_SECURE_COOKIES: ${SECURE_COOKIES:-true}
       TZ: America/Mexico_City
     depends_on:
       db:
@@ -47,14 +50,15 @@ services:
         condition: service_healthy
     # Solo escucha en la máquina: el acceso desde fuera entra por el túnel (HTTPS).
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
 
   tunnel:
     <<: *restart
+    profiles: [tunnel] # opcional: acceso desde fuera de la PC
     image: cloudflare/cloudflared:2025.11.1
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Define CLOUDFLARE_TUNNEL_TOKEN en .env}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on: [web]
 
   backup:
