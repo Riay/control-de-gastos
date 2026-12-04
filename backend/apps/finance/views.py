@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from django.db import transaction
+from rest_framework import status as http
 from rest_framework import viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import ValidationError
@@ -12,17 +14,21 @@ from rest_framework.response import Response
 import finanzas_core as core
 
 from . import services
-from .models import BankSync, Card, Category, Debt, Goal, Movement, Recurring, Statement
+from .models import BankSync, Card, Category, Debt, Deferral, Goal, Movement, Recurring, Statement
 from .serializers import (
+    AdjustOccurrenceSerializer,
     BankSyncSerializer,
     CardSerializer,
     CategorySerializer,
     DebtSerializer,
+    DeferralSerializer,
     GoalSerializer,
     MovementSerializer,
+    PayOccurrenceSerializer,
     RecurringSerializer,
     StatementSerializer,
     dataclass_data,
+    fortnight_data,
 )
 
 MONTH_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
@@ -85,6 +91,18 @@ class CardViewSet(viewsets.ModelViewSet):
         )
         return Response(dataclass_data(quote))
 
+    @action(detail=True, methods=["put", "delete"], url_path="aplazamiento")
+    def deferral(self, request: Request, pk=None) -> Response:
+        """PUT: aplaza el pago (reemplaza el aplazamiento anterior). DELETE: lo quita."""
+        card = self.get_object()
+        if request.method == "DELETE":
+            Deferral.objects.filter(tarjeta=card).delete()
+            return Response(status=http.HTTP_204_NO_CONTENT)
+        ser = DeferralSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        obj, _ = Deferral.objects.update_or_create(tarjeta=card, defaults={**ser.validated_data, "cargado": False})
+        return Response(DeferralSerializer(obj).data)
+
 
 class StatementViewSet(viewsets.ModelViewSet):
     serializer_class = StatementSerializer
@@ -111,6 +129,12 @@ class MovementViewSet(viewsets.ModelViewSet):
 
     serializer_class = MovementSerializer
 
+    @transaction.atomic
+    def perform_create(self, serializer):
+        mov = serializer.save()
+        if mov.tipo == Movement.Kind.CARD_PAYMENT and not mov.programado:
+            services.charge_deferral_cost(mov.destino, mov.fecha)
+
     def get_queryset(self):
         qs = Movement.objects.select_related("categoria", "medio")
         p = self.request.query_params
@@ -125,9 +149,61 @@ class MovementViewSet(viewsets.ModelViewSet):
 
 
 class RecurringViewSet(viewsets.ModelViewSet):
+    """Fijos y programados. Las ocurrencias se calculan; pagar una crea un movimiento ligado."""
+
     queryset = Recurring.objects.select_related("categoria", "medio")
     serializer_class = RecurringSerializer
     pagination_class = None
+
+    @action(detail=True, methods=["post"])
+    def pagar(self, request: Request, pk=None) -> Response:
+        """Paga o abona una ocurrencia. Sin `monto` paga lo que falta."""
+        rec = self.get_object()
+        ser = PayOccurrenceSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        occ = d["ocurrencia"]
+        pagado = sum(Movement.objects.filter(recurrente=rec, ocurrencia=occ).values_list("monto", flat=True), core.D(0))
+        aj = (rec.ajustes or {}).get(occ.isoformat(), {})
+        objetivo = core.D(aj["monto"]) if aj.get("monto") not in (None, "") else rec.monto
+        monto = d.get("monto") or objetivo - pagado
+        if monto <= 0:
+            raise ValidationError({"monto": "Esta ocurrencia ya está pagada."})
+        mov = Movement.objects.create(
+            fecha=d.get("fecha") or services.today(),
+            tipo=rec.tipo,
+            monto=monto,
+            categoria=rec.categoria,
+            medio=d.get("medio", rec.medio),
+            nota=rec.nombre,
+            recurrente=rec,
+            ocurrencia=occ,
+        )
+        return Response(MovementSerializer(mov).data, status=http.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    def ajustar(self, request: Request, pk=None) -> Response:
+        """Cambia solo una ocurrencia: aplazar, omitir, otro monto o restaurar."""
+        rec = self.get_object()
+        ser = AdjustOccurrenceSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+        key = d["ocurrencia"].isoformat()
+        ajustes = dict(rec.ajustes or {})
+        aj = dict(ajustes.get(key, {}))
+        if d["accion"] == "restaurar":
+            ajustes.pop(key, None)
+        else:
+            if d["accion"] == "aplazar":
+                aj["f"] = d["fecha"].isoformat()
+            elif d["accion"] == "omitir":
+                aj["omit"] = True
+            else:
+                aj["monto"] = str(d["monto"])
+            ajustes[key] = aj
+        rec.ajustes = ajustes
+        rec.save(update_fields=["ajustes", "actualizado"])
+        return Response(RecurringSerializer(rec).data)
 
 
 class DebtViewSet(viewsets.ModelViewSet):
@@ -140,6 +216,14 @@ class GoalViewSet(viewsets.ModelViewSet):
     queryset = Goal.objects.all()
     serializer_class = GoalSerializer
     pagination_class = None
+
+
+@api_view(["GET"])
+def agenda(request: Request) -> Response:
+    """Agenda por quincena. ?mes=AAAA-MM (por defecto el actual)."""
+    y, m = parse_month(request.query_params.get("mes"))
+    q1, q2 = services.agenda(y, m)
+    return Response({"mes": f"{y:04d}-{m:02d}", "quincenas": [fortnight_data(q1), fortnight_data(q2)]})
 
 
 @api_view(["GET"])

@@ -13,4 +13,8 @@ router.register("fijos", views.RecurringViewSet, basename="fijo")
 router.register("deudas", views.DebtViewSet, basename="deuda")
 router.register("metas", views.GoalViewSet, basename="meta")
 
-urlpatterns = [path("resumen/", views.summary, name="resumen"), *router.urls]
+urlpatterns = [
+    path("resumen/", views.summary, name="resumen"),
+    path("agenda/", views.agenda, name="agenda"),
+    *router.urls,
+]
