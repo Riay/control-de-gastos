@@ -23,7 +23,7 @@ services:
 
   api:
     <<: *restart
-    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/mis-finanzas-api:${APP_TAG:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/control-de-gastos-api:${APP_TAG:-latest}
     build:
       context: ../backend
       args:
@@ -40,7 +40,7 @@ services:
 
   web:
     <<: *restart
-    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/mis-finanzas-web:${APP_TAG:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/control-de-gastos-web:${APP_TAG:-latest}
     build: ../frontend
     depends_on:
       api:

@@ -25,8 +25,8 @@ La app solo responde mientras el equipo esté encendido. Configura la BIOS para 
 ## 3. Instalar
 
 ```bash
-git clone https://github.com/<tu-usuario>/mis-finanzas.git
-cd mis-finanzas/deploy
+git clone https://github.com/<tu-usuario>/control-de-gastos.git
+cd control-de-gastos/deploy
 cp .env.example .env
 ```
 
@@ -67,7 +67,7 @@ Ver [migracion-v0.md](migracion-v0.md).
 ## 5. Actualizar a una versión nueva
 
 ```bash
-cd mis-finanzas/deploy
+cd control-de-gastos/deploy
 # edita APP_TAG=0.2.0 en .env
 ./scripts/update.sh          # respaldo previo → pull → up -d (las migraciones corren solas)
 ```

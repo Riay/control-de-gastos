@@ -48,7 +48,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/mis-finanzas-${{ matrix.name }}
+          images: ghcr.io/${{ github.repository_owner }}/control-de-gastos-${{ matrix.name }}
           tags: |
             type=semver,pattern={{version}},value=v${{ needs.release-please.outputs.version }}
             type=semver,pattern={{major}}.{{minor}},value=v${{ needs.release-please.outputs.version }}

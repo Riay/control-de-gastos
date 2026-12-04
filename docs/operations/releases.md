@@ -33,7 +33,7 @@ gitGraph
 1. Haz merge de tus PRs a `main`.
 2. release-please abre o actualiza el PR **"chore(main): release X.Y.Z"** con el CHANGELOG.
 3. Revisa el CHANGELOG y haz merge de ese PR.
-4. Automáticamente: etiqueta `vX.Y.Z`, GitHub Release e imágenes `ghcr.io/<owner>/mis-finanzas-{api,web}:X.Y.Z` y `:latest`.
+4. Automáticamente: etiqueta `vX.Y.Z`, GitHub Release e imágenes `ghcr.io/<owner>/control-de-gastos-{api,web}:X.Y.Z` y `:latest`.
 5. En el servidor: `APP_TAG=X.Y.Z` y `./scripts/update.sh`.
 
 ## Lista de verificación de un release

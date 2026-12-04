@@ -1,4 +1,4 @@
-# Mis Finanzas
+# Control de Gastos · Mis Finanzas
 
 ![Python 3.13](https://img.shields.io/badge/python-3.13-1240e0)
 ![Django 5.2 LTS](https://img.shields.io/badge/django-5.2_LTS-1240e0)
@@ -37,7 +37,7 @@ Detalle completo: [docs/architecture/overview.md](docs/architecture/overview.md)
 ## Estructura
 
 ```
-mis-finanzas/
+control-de-gastos/
 ├── backend/
 │   ├── finanzas_core/     # Motor financiero puro (dominio)
 │   ├── apps/finance/      # Modelos, API, importador de respaldos
@@ -88,7 +88,7 @@ Las pruebas del motor usan montos de estados de cuenta reales, por ejemplo: Uno 
 
 1. Cada cambio entra a `main` por PR con [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat:`, `fix:`…).
 2. `release-please` mantiene un PR de release con el CHANGELOG y la versión semántica calculada.
-3. Al fusionarlo: etiqueta `vX.Y.Z`, GitHub Release e imágenes `ghcr.io/<owner>/mis-finanzas-{api,web}:X.Y.Z`.
+3. Al fusionarlo: etiqueta `vX.Y.Z`, GitHub Release e imágenes `ghcr.io/<owner>/control-de-gastos-{api,web}:X.Y.Z`.
 4. En el servidor: `APP_TAG=X.Y.Z` y `./scripts/update.sh` (respalda, descarga y reinicia; las migraciones corren solas).
 5. La app avisa "Hay una versión nueva" y se actualiza con un clic.
 
