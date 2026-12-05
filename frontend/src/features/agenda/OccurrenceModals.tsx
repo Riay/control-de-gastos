@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useAdjustOccurrence, usePayOccurrence, useRecurring } from "../../api/hooks";
+import { useAdjustOccurrence, usePassToDebt, usePayOccurrence, useRecurring } from "../../api/hooks";
 import type { Card, Occurrence } from "../../api/types";
 import { Field, MedioSelect, MoneyInput } from "../../components/fields";
 import { Modal } from "../../components/Modal";
@@ -52,16 +52,20 @@ export function PayOccurrenceModal({ occ, cards, onClose }: { occ: Occurrence; c
   );
 }
 
-type Action = "aplazar" | "omitir" | "monto";
+type Action = "aplazar" | "omitir" | "monto" | "deuda";
 
 export function AdjustModal({ occ, onClose }: { occ: Occurrence; onClose: () => void }) {
   const adjust = useAdjustOccurrence();
+  const toDebt = usePassToDebt();
+  const ing = occ.tipo === "ingreso";
   const [accion, setAccion] = useState<Action>("aplazar");
   const [fecha, setFecha] = useState(addDays(occ.fecha, 7));
   const [monto, setMonto] = useState(occ.monto);
 
   const submit = () =>
-    adjust.mutate(
+    accion === "deuda"
+      ? toDebt.mutate({ id: occ.recurrente_id, ocurrencia: occ.original }, { onSuccess: onClose })
+      : adjust.mutate(
       {
         id: occ.recurrente_id,
         ocurrencia: occ.original,
@@ -77,17 +81,22 @@ export function AdjustModal({ occ, onClose }: { occ: Occurrence; onClose: () => 
       title={`${occ.nombre} del ${shortDate(occ.fecha)}`}
       onClose={onClose}
       onSubmit={submit}
-      busy={adjust.isPending}
-      error={adjust.error?.message}
+      busy={adjust.isPending || toDebt.isPending}
+      error={adjust.error?.message ?? toDebt.error?.message}
     >
       <fieldset className="choices">
         <legend className="sr-only">Qué hacer solo con esta fecha</legend>
         {(
           [
             ["aplazar", "Aplazar", "Muévelo a otra fecha; el resto de los pagos no cambia."],
+            [
+              "deuda",
+              ing ? "Pasar a lo que me deben" : "Pasar a deudas sin fecha",
+              `Lo que falta (${money(occ.falta)}) sale de esta quincena y queda en Deudas, sin fecha. ${ing ? "Regístralo cuando te paguen." : "Abónale cuando puedas."}`,
+            ],
             ["monto", "Otro monto esta vez", "Ej. la colegiatura de diciembre viene con descuento."],
             ["omitir", "No aplica esta vez", "Se quita solo esta fecha (ej. vacaciones)."],
-          ] as const
+          ] as [Action, string, string][]
         ).map(([v, l, d]) => (
           <label key={v} className="choice">
             <input type="radio" name="accion" checked={accion === v} onChange={() => setAccion(v)} />

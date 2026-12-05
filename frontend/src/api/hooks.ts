@@ -91,6 +91,11 @@ export const useAdjustOccurrence = () =>
     },
   );
 
+export const usePassToDebt = () =>
+  useWrite((v: { id: number; ocurrencia: string }) =>
+    api<Debt>(`/v1/fijos/${v.id}/pasar-a-deuda/`, { method: "POST", json: { ocurrencia: v.ocurrencia } }),
+  );
+
 export const useSaveRecurring = () =>
   useWrite((v: Partial<Recurring>) =>
     v.id

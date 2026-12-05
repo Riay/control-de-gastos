@@ -34,6 +34,7 @@ from .serializers import (
     fortnight_data,
 )
 
+TIENE_ABONOS = "Esa deuda ya tiene abonos. Sigue pagándola en Deudas o borra sus abonos primero."
 MONTH_RE = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
 
 
@@ -215,6 +216,12 @@ class RecurringViewSet(viewsets.ModelViewSet):
         ajustes = dict(rec.ajustes or {})
         aj = dict(ajustes.get(key, {}))
         if d["accion"] == "restaurar":
+            if deuda_id := aj.get("deuda"):
+                debt = Debt.objects.filter(pk=deuda_id).first()
+                if debt and debt.movimientos.exists():
+                    raise ValidationError({"ocurrencia": TIENE_ABONOS})
+                if debt:
+                    debt.delete()
             ajustes.pop(key, None)
         else:
             if d["accion"] == "aplazar":
@@ -227,6 +234,36 @@ class RecurringViewSet(viewsets.ModelViewSet):
         rec.ajustes = ajustes
         rec.save(update_fields=["ajustes", "actualizado"])
         return Response(RecurringSerializer(rec).data)
+
+    @action(detail=True, methods=["post"], url_path="pasar-a-deuda")
+    @transaction.atomic
+    def to_debt(self, request: Request, pk=None) -> Response:
+        """Saca lo que falta de una ocurrencia de la agenda y lo convierte en una deuda sin fecha."""
+        rec = self.get_object()
+        ser = PayOccurrenceSerializer(data={"ocurrencia": request.data.get("ocurrencia")})
+        ser.is_valid(raise_exception=True)
+        occ = ser.validated_data["ocurrencia"]
+        key = occ.isoformat()
+        ajustes = dict(rec.ajustes or {})
+        aj = dict(ajustes.get(key, {}))
+        if aj.get("deuda"):
+            raise ValidationError({"ocurrencia": "Esta fecha ya se pasó a deudas."})
+        pagado = sum(Movement.objects.filter(recurrente=rec, ocurrencia=occ).values_list("monto", flat=True), core.D(0))
+        objetivo = core.D(aj["monto"]) if aj.get("monto") not in (None, "") else rec.monto
+        falta = objetivo - pagado
+        if falta <= 0:
+            raise ValidationError({"ocurrencia": "Esta ocurrencia ya está pagada."})
+        debt = Debt.objects.create(
+            nombre=f"{rec.nombre} ({occ:%d/%m/%Y})"[:80],
+            tipo=Debt.Kind.OWED_TO_ME if rec.tipo == Recurring.Kind.INCOME else Debt.Kind.I_OWE,
+            monto=falta,
+            nota="Pasada desde la agenda",
+        )
+        aj["deuda"] = debt.id
+        ajustes[key] = aj
+        rec.ajustes = ajustes
+        rec.save(update_fields=["ajustes", "actualizado"])
+        return Response(DebtSerializer(debt).data, status=http.HTTP_201_CREATED)
 
 
 class DebtViewSet(viewsets.ModelViewSet):

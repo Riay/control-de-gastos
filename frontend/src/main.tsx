@@ -11,6 +11,9 @@ import { BrowserRouter } from "react-router-dom";
 
 import { ApiError } from "./api/client";
 import App from "./App";
+import { applyTheme, storedTheme } from "./lib/theme";
+
+applyTheme(storedTheme());
 
 const queryClient = new QueryClient({
   defaultOptions: {

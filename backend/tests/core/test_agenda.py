@@ -156,3 +156,14 @@ class TestQuincenas:
         assert q2.arrastre == Dec("9681.46")
         assert q2.queda == Dec("19006.46")
         assert [p.nota for p in q2.programados] == ["Pago Cristino"]
+
+
+def test_pagos_huerfanos_prefieren_la_ocurrencia_libre_mas_cercana():
+    links = {
+        (1, date(2026, 12, 3)): [LinkedPayment(1, date(2026, 12, 3), Dec("2475"))],  # el día ya no existe
+        (1, date(2026, 11, 20)): [LinkedPayment(2, date(2026, 11, 20), Dec("2475"))],
+    }
+    dic = month_occurrences([COLE], links, 2026, 12)
+    assert [(o.fecha.day, o.hecho) for o in dic] == [(2, True), (16, False)]
+    nov = month_occurrences([COLE], links, 2026, 11)
+    assert [(o.fecha.day, o.hecho) for o in nov] == [(2, False), (16, True)]

@@ -103,6 +103,8 @@ Implementación: `finanzas_core/agenda.py`. El mes se divide en **1–15** y **1
 - Una ocurrencia se identifica por **fijo + fecha original**. Pagarla crea un movimiento ligado a esa pareja; varios movimientos = abonos.
 - `falta = monto − pagado`. Está **hecha** cuando hay al menos un pago y no falta nada.
 - Ajustes de una sola fecha: **aplazar** (nueva fecha, puede cambiar de mes), **otro monto** u **omitir**. "Regresar fecha" borra el ajuste.
+- **Pasar a deudas sin fecha:** lo que falta de la ocurrencia se convierte en una deuda sin fecha (o en "me deben" si es un ingreso) y deja de pesar en la quincena; solo cuenta lo que ya se había pagado. "Regresar a la agenda" borra la deuda si aún no tiene abonos.
+- **Pagos huérfanos:** si un pago está ligado a una fecha que ya no existe en el calendario del fijo (se cambió el día, o vino de la versión anterior sin fecha), se asigna a la ocurrencia del mismo mes más cercana, prefiriendo las que no tienen pagos propios.
 
 ### Pagos de tarjeta en la agenda
 

@@ -31,7 +31,14 @@ def dataclass_data(obj) -> dict:
 
 
 def occurrence_data(o) -> dict:
-    return {**dataclass_data(o), "falta": str(o.falta), "hecho": o.hecho, "parcial": o.parcial, "aplazada": o.aplazada}
+    return {
+        **dataclass_data(o),
+        "falta": str(o.falta),
+        "hecho": o.hecho,
+        "parcial": o.parcial,
+        "aplazada": o.aplazada,
+        "en_deuda": bool(o.deuda_id),
+    }
 
 
 def fortnight_data(f) -> dict:

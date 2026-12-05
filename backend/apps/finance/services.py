@@ -147,6 +147,7 @@ def recurring_def(r: Recurring) -> core.RecurringDef:
                 fecha=_iso(v.get("f")),
                 monto=core.D(v["monto"]) if v.get("monto") not in (None, "") else None,
                 omitir=bool(v.get("omit")),
+                deuda_id=v.get("deuda") if isinstance(v.get("deuda"), int) else None,
             )
     return core.RecurringDef(
         id=r.id,
@@ -173,12 +174,16 @@ def agenda(year: int, month: int, on: date | None = None):
     recs = [recurring_def(r) for r in Recurring.objects.filter(activo=True).select_related("medio")]
 
     links: dict[tuple[int, date], list[core.LinkedPayment]] = defaultdict(list)
+    window = (first - timedelta(days=100), last + timedelta(days=100))
     linked = Movement.objects.filter(
+        Q(ocurrencia__range=window) | Q(ocurrencia__isnull=True, fecha__range=window),
         recurrente__isnull=False,
-        ocurrencia__range=(first - timedelta(days=100), last + timedelta(days=100)),
     ).values_list("id", "recurrente_id", "ocurrencia", "fecha", "monto", "medio__tipo")
     for mid, rid, occ, fecha, monto, medio_tipo in linked:
-        links[(rid, occ)].append(core.LinkedPayment(mid, fecha, monto, con_credito=medio_tipo == Card.Kind.CREDIT))
+        # Sin fecha de ocurrencia (datos antiguos): se usa la fecha del pago y se reubica en el dominio.
+        links[(rid, occ or fecha)].append(
+            core.LinkedPayment(mid, fecha, monto, con_credito=medio_tipo == Card.Kind.CREDIT)
+        )
     occs = core.month_occurrences(recs, links, year, month)
 
     plain = [

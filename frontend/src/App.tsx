@@ -2,6 +2,7 @@ import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 
 import { useHealth, useLogout, useSession } from "./api/hooks";
 import { State } from "./components/State";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { AgendaPage } from "./features/agenda/AgendaPage";
 import { LoginPage } from "./features/auth/LoginPage";
@@ -41,6 +42,7 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
+          <ThemeToggle />
           <button className="ghost on-band" onClick={() => logout.mutate()}>
             Salir
           </button>
