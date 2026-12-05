@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from apps.finance.models import Card, Category, Deferral, Movement, Recurring
+from apps.finance.models import Card, Category, Debt, Deferral, Movement, Recurring
 
 HOY = date(2026, 12, 4)
 pytestmark = pytest.mark.django_db
@@ -123,3 +123,48 @@ def test_agenda_sin_n_mas_1(api, datos, django_assert_max_num_queries):
         Recurring.objects.create(nombre=f"F{i}", tipo="gasto", monto=100, frecuencia="mensual", dia=5)
     with django_assert_max_num_queries(10):
         quincenas(api)
+
+
+def test_pasar_a_deudas_sin_fecha_y_regresar(api, datos):
+    cole = datos["cole"]
+    api.post(f"/api/v1/fijos/{cole.id}/pagar/", {"ocurrencia": "2026-12-02", "monto": "475"}, format="json")
+    r = api.post(f"/api/v1/fijos/{cole.id}/pasar-a-deuda/", {"ocurrencia": "2026-12-02"}, format="json")
+    assert r.status_code == 201, r.data
+    assert r.data["monto"] == "2000.00" and r.data["nombre"] == "Colegiatura (02/12/2026)"
+    q1 = quincenas(api)[0]
+    occ = next(o for o in q1["ocurrencias"] if o["nombre"] == "Colegiatura")
+    assert occ["en_deuda"] and occ["hecho"] and occ["falta"] == "0.00"
+    assert q1["fijos"] == "475.00"  # solo lo ya pagado pesa en la quincena
+    assert (
+        api.post(f"/api/v1/fijos/{cole.id}/pasar-a-deuda/", {"ocurrencia": "2026-12-02"}, format="json").status_code
+        == 400
+    )
+
+    api.post(f"/api/v1/fijos/{cole.id}/ajustar/", {"ocurrencia": "2026-12-02", "accion": "restaurar"}, format="json")
+    assert not Debt.objects.exists()
+    occ = next(o for o in quincenas(api)[0]["ocurrencias"] if o["nombre"] == "Colegiatura")
+    assert not occ["en_deuda"] and occ["falta"] == "2000.00"
+
+
+def test_no_regresa_si_la_deuda_ya_tiene_abonos(api, datos):
+    cole = datos["cole"]
+    debt_id = api.post(f"/api/v1/fijos/{cole.id}/pasar-a-deuda/", {"ocurrencia": "2026-12-16"}, format="json").data[
+        "id"
+    ]
+    Movement.objects.create(fecha=date(2026, 12, 4), tipo="gasto", monto=100, deuda_id=debt_id)
+    r = api.post(
+        f"/api/v1/fijos/{cole.id}/ajustar/", {"ocurrencia": "2026-12-16", "accion": "restaurar"}, format="json"
+    )
+    assert r.status_code == 400
+
+
+def test_pago_huerfano_se_liga_a_la_ocurrencia_del_mes(api, datos):
+    """Nómina cobrada y ligada a una fecha que ya no existe en el calendario (se cambió el día)."""
+    nomina = Recurring.objects.get(nombre="Nómina")
+    Movement.objects.create(
+        fecha=date(2026, 12, 3), tipo="ingreso", monto=13000, recurrente=nomina, ocurrencia=date(2026, 12, 3)
+    )
+    Movement.objects.create(fecha=date(2026, 12, 29), tipo="ingreso", monto=13000, recurrente=nomina)  # sin ocurrencia
+    q1, q2 = quincenas(api)
+    assert next(o for o in q1["ocurrencias"] if o["nombre"] == "Nómina")["hecho"]
+    assert next(o for o in q2["ocurrencias"] if o["nombre"] == "Nómina")["hecho"]

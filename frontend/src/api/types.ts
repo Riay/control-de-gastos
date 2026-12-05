@@ -102,6 +102,8 @@ export type Occurrence = {
   hecho: boolean;
   parcial: boolean;
   aplazada: boolean;
+  en_deuda: boolean;
+  deuda_id: number | null;
 };
 
 export type CardPayment = {

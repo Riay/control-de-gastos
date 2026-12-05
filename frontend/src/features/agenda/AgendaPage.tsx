@@ -40,6 +40,7 @@ function OccurrenceRow({ o, open }: { o: Occurrence; open: (d: Dialog) => void }
         <span className="nm">{o.nombre}</span>
         {o.total ? <span className="pill">{`${o.numero} de ${o.total}`}</span> : null}
         {o.aplazada && <span className="pill">aplazado del {shortDate(o.original)}</span>}
+        {o.en_deuda && <span className="pill">pasado a Deudas</span>}
         {o.con_credito && !ing && <span className="pill">con crédito</span>}
         {o.parcial && (
           <small className="sub">
@@ -52,8 +53,20 @@ function OccurrenceRow({ o, open }: { o: Occurrence; open: (d: Dialog) => void }
         {money(o.monto)}
       </td>
       <td className="r">
+        {restore.isError && <small className="red sub">{restore.error.message}</small>}
         <div className="acts">
-          {o.hecho ? (
+          {o.en_deuda ? (
+            <>
+              <span className="mut small">En Deudas</span>
+              <button
+                className="ghost sm"
+                disabled={restore.isPending}
+                onClick={() => restore.mutate({ id: o.recurrente_id, ocurrencia: o.original, accion: "restaurar" })}
+              >
+                Regresar a la agenda
+              </button>
+            </>
+          ) : o.hecho ? (
             <>
               <span className="ok small">{ing ? "Recibido" : "Pagado"}</span>
               <button

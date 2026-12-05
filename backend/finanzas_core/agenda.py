@@ -28,6 +28,8 @@ class Adjustment:
     fecha: date | None = None
     monto: Decimal | None = None
     omitir: bool = False
+    deuda_id: int | None = None
+    """Lo que faltaba se pasó a una deuda sin fecha: ya no se pide en la quincena."""
 
 
 @dataclass(frozen=True)
@@ -65,14 +67,20 @@ class Occurrence:
     pagado_efectivo: Decimal
     con_credito: bool
     movimientos: tuple[int, ...]
+    deuda_id: int | None = None
 
     @property
     def falta(self) -> Decimal:
-        return q(pos(self.monto - self.pagado))
+        return q(ZERO) if self.deuda_id else q(pos(self.monto - self.pagado))
 
     @property
     def hecho(self) -> bool:
-        return bool(self.movimientos) and self.falta <= 0
+        return bool(self.deuda_id) or (bool(self.movimientos) and self.falta <= 0)
+
+    @property
+    def en_quincena(self) -> Decimal:
+        """Lo que esta ocurrencia pesa en la quincena: si se pasó a deudas, solo lo ya pagado."""
+        return self.pagado if self.deuda_id else self.monto
 
     @property
     def parcial(self) -> bool:
@@ -87,6 +95,29 @@ def month_range(year: int, month: int) -> tuple[date, date]:
     return date(year, month, 1), date(year, month, calendar.monthrange(year, month)[1])
 
 
+def _attach_orphans(
+    originals: Sequence[date], linked: Mapping[date, Sequence[LinkedPayment]]
+) -> dict[date, list[LinkedPayment]]:
+    """Liga cada pago a una ocurrencia actual del fijo.
+
+    Un pago queda "huérfano" cuando su fecha de ocurrencia ya no existe en el calendario del fijo
+    (se cambió el día de pago, venía de la versión anterior sin fecha, etc.). Se asigna a la
+    ocurrencia del mismo mes más cercana, prefiriendo las que no tienen pagos propios.
+    """
+    gen = set(originals)
+    out: dict[date, list[LinkedPayment]] = {d: list(ps) for d, ps in linked.items() if d in gen}
+    for key, payments in sorted(linked.items()):
+        if key in gen:
+            continue
+        same_month = [o for o in originals if (o.year, o.month) == (key.year, key.month)]
+        if not same_month:
+            continue
+        free = [o for o in same_month if o not in out] or same_month
+        target = min(free, key=lambda o: (abs((o - key).days), o))
+        out.setdefault(target, []).extend(payments)
+    return out
+
+
 def month_occurrences(
     recs: Iterable[RecurringDef],
     links: Mapping[tuple[int, date], Sequence[LinkedPayment]],
@@ -96,19 +127,25 @@ def month_occurrences(
     """Ocurrencias cuya fecha efectiva (tras aplazar) cae en el mes.
 
     Se revisan dos meses hacia adelante para capturar ocurrencias aplazadas hacia este mes.
+    `links` va por (fijo, fecha de ocurrencia); los pagos huérfanos se reubican (ver _attach_orphans).
     """
     until = day_in(year, month + 2, 31)
+    by_rec: dict[int, dict[date, Sequence[LinkedPayment]]] = {}
+    for (rid, d), ps in links.items():
+        by_rec.setdefault(rid, {})[d] = ps
     out: list[Occurrence] = []
     for r in recs:
         total = r.schedule.num_pagos
-        for idx, orig in enumerate(occurrences(r.schedule, until), start=1):
+        originals = occurrences(r.schedule, until)
+        rec_links = _attach_orphans(originals, by_rec.get(r.id, {}))
+        for idx, orig in enumerate(originals, start=1):
             aj = r.ajustes.get(orig, Adjustment())
-            if aj.omitir:
+            if aj.omitir and not aj.deuda_id:
                 continue
             eff = aj.fecha or orig
             if (eff.year, eff.month) != (year, month):
                 continue
-            paid = links.get((r.id, orig), ())
+            paid = rec_links.get(orig, ())
             out.append(
                 Occurrence(
                     recurrente_id=r.id,
@@ -123,6 +160,7 @@ def month_occurrences(
                     pagado_efectivo=q(sum((D(p.monto) for p in paid if not p.con_credito), ZERO)),
                     con_credito=r.con_credito,
                     movimientos=tuple(p.id for p in paid),
+                    deuda_id=aj.deuda_id,
                 )
             )
     return sorted(out, key=lambda o: (o.fecha, o.nombre))
@@ -377,11 +415,11 @@ def fortnights(
 
         gastos = [o for o in oc if o.tipo == "gasto"]
         entra = (
-            sum((o.monto for o in oc if o.tipo == "ingreso"), ZERO)
+            sum((o.en_quincena for o in oc if o.tipo == "ingreso"), ZERO)
             + sum((m.monto for m in pl if m.tipo == "ingreso"), ZERO)
             + sum((m.monto for m in ot if m.tipo == "ingreso"), ZERO)
         )
-        fijos = sum((o.monto for o in gastos), ZERO) + sum((m.monto for m in pl if m.tipo != "ingreso"), ZERO)
+        fijos = sum((o.en_quincena for o in gastos), ZERO) + sum((m.monto for m in pl if m.tipo != "ingreso"), ZERO)
         fijos_ef = sum(
             (o.pagado_efectivo + (ZERO if o.hecho or o.con_credito else o.falta) for o in gastos), ZERO
         ) + sum((m.monto for m in pl if m.tipo != "ingreso" and not m.con_credito), ZERO)
