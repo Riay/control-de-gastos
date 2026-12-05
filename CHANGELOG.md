@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Riay/control-de-gastos/compare/v0.3.2...v0.4.0) (2026-12-05)
+
+
+### Funciones nuevas
+
+* modo oscuro, pasar pagos a deudas sin fecha y pagos huérfanos ([#21](https://github.com/Riay/control-de-gastos/issues/21)) ([0b45a75](https://github.com/Riay/control-de-gastos/commit/0b45a7576b19983c4895a2bf5d14c4ff9084cd60))
+
 ## [0.3.2](https://github.com/Riay/control-de-gastos/compare/v0.3.1...v0.3.2) (2026-12-04)
 
 
