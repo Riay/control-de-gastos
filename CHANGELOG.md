@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Riay/control-de-gastos/compare/v0.8.0...v0.9.0) (2026-12-08)
+
+
+### Funciones nuevas
+
+* agenda en vista de tablero y contador de pendientes ([#37](https://github.com/Riay/control-de-gastos/issues/37)) ([3daa794](https://github.com/Riay/control-de-gastos/commit/3daa79463fc68cba436b7fa1201cfe3df1ab18db))
+
 ## [0.8.0](https://github.com/Riay/control-de-gastos/compare/v0.7.0...v0.8.0) (2026-12-08)
 
 
