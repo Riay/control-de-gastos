@@ -21,7 +21,8 @@ APP_VERSION = os.environ.get("APP_VERSION", "0.5.1")  # x-release-please-version
 # Instancia de demostración (datos ficticios, ver docs/operations/demo.md).
 DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() == "true"
 DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
-DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "demo")
+# Contraseña del usuario demo para el dueño. Vacía = nadie entra con contraseña, solo con invitación.
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -42,6 +43,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.middleware.DemoInviteMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]

@@ -23,6 +23,7 @@ def test_no_corre_fuera_de_la_demo(settings):
 
 def test_carga_y_restaura(settings):
     settings.DEMO_MODE = True
+    settings.DEMO_PASSWORD = "demo"
     call_command("cargar_demo")
     assert Card.objects.count() == 3
     assert Statement.objects.count() == 2
@@ -50,15 +51,13 @@ def test_fechas_relativas_a_hoy():
     assert cfg["cards"][1]["edos"][0]["corte"] == "2027-02-05"
 
 
-def test_sesion_publica_las_credenciales(settings):
-    api = APIClient()
-    settings.DEMO_MODE = False
-    assert "demo" not in api.get("/api/auth/session/").data
+def test_sin_contrasena_solo_entra_con_invitacion(settings):
     settings.DEMO_MODE = True
-    assert api.get("/api/auth/session/").data["demo"] == {"username": "demo", "password": "demo"}
+    settings.DEMO_PASSWORD = ""
     call_command("cargar_demo")
-    r = api.post("/api/auth/login/", {"username": "demo", "password": "demo"}, format="json")
-    assert r.data["authenticated"] and r.data["demo"]["username"] == "demo"
+    assert not get_user_model().objects.get(username="demo").has_usable_password()
+    r = APIClient().post("/api/auth/login/", {"username": "demo", "password": ""}, format="json")
+    assert r.status_code == 400
 
 
 def test_admin_oculto_en_la_demo(settings):

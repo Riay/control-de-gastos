@@ -1,8 +1,10 @@
 """Salud del servicio y autenticación por sesión (un solo usuario, ver ADR-0003)."""
 
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import connection
+from django.db.models import F
+from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
@@ -10,6 +12,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
+
+from .middleware import SESSION_KEY
+from .models import DemoInvite
 
 
 class LoginThrottle(AnonRateThrottle):
@@ -31,11 +36,12 @@ def health(_request: Request) -> Response:
     return Response({"status": "ok" if db == "ok" else "degraded", "db": db, "version": settings.APP_VERSION}, code)
 
 
-def session_data(user) -> dict:
+def session_data(request: Request) -> dict:
+    user = request.user
     data = {"authenticated": user.is_authenticated, "username": user.get_username() or None}
     if settings.DEMO_MODE:
-        # Las credenciales de la demo son públicas a propósito: se muestran en la pantalla de acceso.
-        data["demo"] = {"username": settings.DEMO_USERNAME, "password": settings.DEMO_PASSWORD}
+        invite = DemoInvite.objects.filter(pk=request.session.get(SESSION_KEY)).only("expira").first()
+        data["demo"] = {"expira": invite.expira.isoformat() if invite else None}
     return data
 
 
@@ -44,7 +50,7 @@ def session_data(user) -> dict:
 @permission_classes([AllowAny])
 def session(request: Request) -> Response:
     """Entrega la cookie CSRF y dice si hay sesión activa."""
-    return Response(session_data(request.user))
+    return Response(session_data(request))
 
 
 @api_view(["POST"])
@@ -59,7 +65,28 @@ def login_view(request: Request) -> Response:
     if user is None:
         return Response({"detail": "Usuario o contraseña incorrectos."}, status=status.HTTP_400_BAD_REQUEST)
     login(request, user)
-    return Response(session_data(user))
+    return Response(session_data(request))
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([LoginThrottle])
+def invite_login(request: Request) -> Response:
+    """Entra a la demo con una liga de invitación. La sesión dura lo mismo que la invitación."""
+    if not settings.DEMO_MODE:
+        return Response(status=status.HTTP_404_NOT_FOUND)
+    invite = DemoInvite.find_valid(str(request.data.get("token", "")))
+    user = get_user_model().objects.filter(username=settings.DEMO_USERNAME, is_active=True).first()
+    if invite is None or user is None:
+        return Response(
+            {"detail": "La invitación no es válida o ya venció. Pide una liga nueva."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    request.session[SESSION_KEY] = invite.pk
+    request.session.set_expiry(invite.expira)
+    DemoInvite.objects.filter(pk=invite.pk).update(usos=F("usos") + 1, ultimo_acceso=timezone.now())
+    return Response(session_data(request))
 
 
 @api_view(["POST"])

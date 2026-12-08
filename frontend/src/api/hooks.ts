@@ -153,6 +153,14 @@ export function useLogin() {
   });
 }
 
+export function useInviteLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => api<Session>("/auth/invitacion/", { method: "POST", json: { token } }),
+    onSuccess: (s) => qc.setQueryData(keys.session, s),
+  });
+}
+
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({

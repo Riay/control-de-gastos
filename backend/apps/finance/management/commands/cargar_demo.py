@@ -186,7 +186,10 @@ class Command(BaseCommand):
             Importer(stdout=self.stdout, stderr=self.stderr)._import(cfg, months)
             user, _ = User.objects.get_or_create(username=settings.DEMO_USERNAME)
             user.is_staff = user.is_superuser = False
-            user.set_password(settings.DEMO_PASSWORD)
+            if settings.DEMO_PASSWORD:
+                user.set_password(settings.DEMO_PASSWORD)
+            else:  # sin contraseña: solo se entra con liga de invitación
+                user.set_unusable_password()
             user.save()
         self.stdout.write(self.style.SUCCESS(f"Demo cargada ({timezone.localtime():%Y-%m-%d %H:%M})."))
 
