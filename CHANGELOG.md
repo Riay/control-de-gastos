@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Riay/control-de-gastos/compare/v0.6.2...v0.7.0) (2026-12-08)
+
+
+### Funciones nuevas
+
+* entrar a la demo solo con el código de Cloudflare Access ([#33](https://github.com/Riay/control-de-gastos/issues/33)) ([8a2ce8b](https://github.com/Riay/control-de-gastos/commit/8a2ce8bad0448fca041ecc8023e3ceb8b4078150))
+
 ## [0.6.2](https://github.com/Riay/control-de-gastos/compare/v0.6.1...v0.6.2) (2026-12-08)
 
 
