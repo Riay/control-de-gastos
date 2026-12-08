@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/Riay/control-de-gastos/compare/v0.6.1...v0.6.2) (2026-12-08)
+
+
+### Correcciones
+
+* volver a pedir el PIN de Access cuando vence la sesión ([#31](https://github.com/Riay/control-de-gastos/issues/31)) ([69d1198](https://github.com/Riay/control-de-gastos/commit/69d11987682ef3b2eec03340fba3b5a56c61f2af))
+
 ## [0.6.1](https://github.com/Riay/control-de-gastos/compare/v0.6.0...v0.6.1) (2026-12-08)
 
 
