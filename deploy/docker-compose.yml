@@ -138,6 +138,9 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/control-de-gastos-api:${APP_TAG:-latest}
     command: ["python", "manage.py", "cargar_demo", "--programar"]
     init: true
+    # La imagen trae el healthcheck de la API (gunicorn); este servicio no sirve HTTP.
+    healthcheck:
+      disable: true
     environment: *demo-env
     networks: [demo]
     depends_on:
