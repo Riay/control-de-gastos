@@ -46,6 +46,15 @@ def day(v) -> int | None:
     return n if 1 <= n <= 31 else None
 
 
+# Orden de borrado: primero lo que depende de otras tablas.
+WIPE_ORDER = (Movement, Deferral, BankSync, Statement, Recurring, Card, Category, Debt, Goal)
+
+
+def wipe() -> None:
+    for model in WIPE_ORDER:
+        model.objects.all().delete()
+
+
 class Simulated(Exception):
     pass
 
@@ -71,8 +80,7 @@ class Command(BaseCommand):
         try:
             with transaction.atomic():
                 if reemplazar:
-                    for model in (Movement, Deferral, BankSync, Statement, Recurring, Card, Category, Debt, Goal):
-                        model.objects.all().delete()
+                    wipe()
                 counts = self._import(cfg, months)
                 if simular:
                     raise Simulated

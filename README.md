@@ -97,7 +97,7 @@ Las pruebas del motor usan montos de estados de cuenta reales, por ejemplo: Uno 
 
 **¿Solo quieres usarla?** [Instalación en tu PC con Windows](docs/operations/instalacion-windows.md) (Docker Desktop, unos 20 minutos).
 
-Guías: [Despliegue en servidor propio](docs/operations/despliegue.md) · [Proceso de releases](docs/operations/releases.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Roadmap](docs/roadmap.md)
+Guías: [Despliegue en servidor propio](docs/operations/despliegue.md) · [Demo para clientes](docs/operations/demo.md) · [Proceso de releases](docs/operations/releases.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Roadmap](docs/roadmap.md)
 
 ## Licencia
 

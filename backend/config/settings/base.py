@@ -18,6 +18,11 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 APP_VERSION = os.environ.get("APP_VERSION", "0.4.0")  # x-release-please-version
 
+# Instancia de demostración (datos ficticios, ver docs/operations/demo.md).
+DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() == "true"
+DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "demo")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

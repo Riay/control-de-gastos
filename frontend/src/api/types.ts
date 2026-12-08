@@ -3,7 +3,12 @@
 export type Money = string;
 export type IsoDate = string;
 
-export type Session = { authenticated: boolean; username: string | null };
+export type Session = {
+  authenticated: boolean;
+  username: string | null;
+  /** Solo en la instancia de demostración: credenciales públicas para entrar. */
+  demo?: { username: string; password: string };
+};
 export type Health = { status: string; db: string; version: string };
 
 export type CardStatus = {
