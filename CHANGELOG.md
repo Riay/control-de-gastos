@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/Riay/control-de-gastos/compare/v0.6.0...v0.6.1) (2026-12-08)
+
+
+### Correcciones
+
+* aplicar DEMO_PASSWORD al arrancar la demo y quitar healthcheck de demo-reset ([#29](https://github.com/Riay/control-de-gastos/issues/29)) ([814977c](https://github.com/Riay/control-de-gastos/commit/814977c1be3086864b4d90ba958907b5e1cd18be))
+
 ## [0.6.0](https://github.com/Riay/control-de-gastos/compare/v0.5.1...v0.6.0) (2026-12-08)
 
 
