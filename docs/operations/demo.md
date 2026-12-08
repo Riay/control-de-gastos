@@ -7,7 +7,7 @@ Instancia pública con datos ficticios, separada de la instancia real.
 | URL | `finanzas.<dominio>` | `demo.<dominio>` |
 | Base de datos | `db` (volumen `db-data`) | `db-demo` (volumen `db-demo-data`) |
 | Servicios | `api`, `web` | `api-demo`, `web-demo`, `demo-reset` |
-| Acceso | Cloudflare Access (PIN) + usuario propio | Liga de invitación que caduca (`invitar_demo`); opcional, Cloudflare Access con el correo del cliente |
+| Acceso | Cloudflare Access (PIN) + usuario propio | Cualquiera con su correo: código de Cloudflare Access y entra directo 30 min. Sin Access: liga de invitación (`invitar_demo`) |
 | Admin de Django | Sí | No (`/admin/` responde 404) |
 | Respaldos | Diarios | No: se restaura sola cada noche |
 
@@ -34,15 +34,24 @@ docker compose exec api-demo python manage.py invitar_demo --revocar 3    # cort
 - Todos los invitados comparten los mismos datos ficticios. Lo que capturen se borra en la restauración nocturna.
 - La pantalla de acceso ya no muestra credenciales. `DEMO_PASSWORD` es solo para ti; si queda vacía, nadie entra con contraseña.
 
-### Candado extra con Cloudflare Access (opcional)
+## Acceso abierto con código por correo (recomendado)
 
-Si además quieres que solo un correo específico pueda abrir la liga:
+Cualquier persona escribe su correo, recibe el código de Cloudflare y entra directo a la demo, sin usuario ni contraseña, por 30 minutos.
 
-1. **Access controls → Applications → Add → Self-hosted**, hostname `demo.riaytechscoders.com.mx`.
-2. Política `Clientes demo`: **Allow** → *Include: Emails* → correo del cliente.
-3. *Session duration*: la misma de la invitación (30 min o 24 h). Login method: solo **One-time PIN**, con *instant authentication*.
+1. **Access controls → Applications → (app de la demo) → Edit**.
+2. Política: **Allow** → *Include* → **Everyone**. Quita los correos específicos.
+3. *Session duration* de la política y de la aplicación: **30 minutes**.
+4. Identity providers: solo **One-time PIN**, con *instant authentication*.
 
-El cliente pone su correo, recibe el PIN y luego abre la liga. Al terminar, borra su correo de la política: Access no lo quita solo.
+Cómo funciona: Access agrega el encabezado `Cf-Access-Authenticated-User-Email` a cada petición. `DemoAccessMiddleware` lo lee y abre una sesión como usuario `demo` que dura `DEMO_SESSION_MINUTES` (30 por omisión). Es seguro confiar en ese encabezado porque `web-demo` no publica puertos: la única entrada es el túnel. Si quitas Access, el encabezado ya no llega y la demo vuelve a pedir liga de invitación.
+
+Quién entró:
+
+```powershell
+docker compose logs api-demo | Select-String "Acceso a la demo"
+```
+
+**Límite del plan gratuito:** Zero Trust Free permite 50 usuarios, y cada correo que entra ocupa un lugar. En **Zero Trust → Settings → Admin controls → Remove inactive users from seats** pon el periodo más corto para que los lugares se liberen solos.
 
 ## Datos
 

@@ -13,7 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from .middleware import SESSION_KEY
+from .middleware import ACCESS_EMAIL_KEY, SESSION_KEY
 from .models import DemoInvite
 
 
@@ -41,7 +41,13 @@ def session_data(request: Request) -> dict:
     data = {"authenticated": user.is_authenticated, "username": user.get_username() or None}
     if settings.DEMO_MODE:
         invite = DemoInvite.objects.filter(pk=request.session.get(SESSION_KEY)).only("expira").first()
-        data["demo"] = {"expira": invite.expira.isoformat() if invite else None}
+        if invite:
+            expira = invite.expira
+        elif user.is_authenticated and request.session.get(ACCESS_EMAIL_KEY):
+            expira = request.session.get_expiry_date()
+        else:
+            expira = None
+        data["demo"] = {"expira": expira.isoformat() if expira else None}
     return data
 
 
