@@ -99,5 +99,6 @@ Crea una invitación de prueba (`invitar_demo "Prueba" --minutos 10`) y abre la 
 | Restaurar ahora | `docker compose exec demo-reset python manage.py cargar_demo` |
 | Apagar la demo | Quita `,demo` de `COMPOSE_PROFILES`, luego `docker compose up -d --remove-orphans` |
 | Ver errores | `docker compose logs api-demo --tail 50` |
+| La app dice "No se pudo conectar" con Access activo | La sesión de Access venció. Botón **Volver a entrar** (desde 0.6.2) o abre `https://<host>/api/health/` y mete el PIN. Tu correo debe estar en la política para entrar tú. |
 
 La demo usa la misma versión (`APP_TAG`) que la instancia real: al actualizar (`APP_TAG` + `docker compose pull` + `up -d`) se actualizan las dos.
