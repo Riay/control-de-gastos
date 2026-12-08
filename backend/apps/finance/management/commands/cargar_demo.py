@@ -173,25 +173,29 @@ class Command(BaseCommand):
         User = get_user_model()
         if not (si_vacio or programar) or not User.objects.filter(username=settings.DEMO_USERNAME).exists():
             self.load()
-        elif si_vacio:
-            self.stdout.write("La demo ya tiene datos; no se cambió nada.")
+        else:
+            # Los datos se quedan, pero DEMO_PASSWORD pudo cambiar en .env: se aplica de inmediato.
+            self.sync_user()
+            self.stdout.write("La demo ya tiene datos; solo se actualizó la contraseña del usuario demo.")
         if programar:  # pragma: no cover - ciclo infinito del servicio demo-reset
             self.loop()
 
     def load(self) -> None:
         cfg, months = demo_data(timezone.localdate())
-        User = get_user_model()
         with transaction.atomic():
             wipe()
             Importer(stdout=self.stdout, stderr=self.stderr)._import(cfg, months)
-            user, _ = User.objects.get_or_create(username=settings.DEMO_USERNAME)
-            user.is_staff = user.is_superuser = False
-            if settings.DEMO_PASSWORD:
-                user.set_password(settings.DEMO_PASSWORD)
-            else:  # sin contraseña: solo se entra con liga de invitación
-                user.set_unusable_password()
-            user.save()
+            self.sync_user()
         self.stdout.write(self.style.SUCCESS(f"Demo cargada ({timezone.localtime():%Y-%m-%d %H:%M})."))
+
+    def sync_user(self) -> None:
+        user, _ = get_user_model().objects.get_or_create(username=settings.DEMO_USERNAME)
+        user.is_staff = user.is_superuser = False
+        if settings.DEMO_PASSWORD:
+            user.set_password(settings.DEMO_PASSWORD)
+        else:  # sin contraseña: solo se entra con liga de invitación
+            user.set_unusable_password()
+        user.save()
 
     def loop(self) -> None:  # pragma: no cover - ciclo infinito del servicio demo-reset
         while True:

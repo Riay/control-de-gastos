@@ -33,8 +33,11 @@ def test_carga_y_restaura(settings):
 
     # Lo que capture el visitante se borra en la siguiente restauración.
     Movement.objects.all().delete()
+    settings.DEMO_PASSWORD = "nueva"
     call_command("cargar_demo", si_vacio=True)
     assert not Movement.objects.exists()
+    # La contraseña nueva se aplica aunque no se recarguen los datos.
+    assert get_user_model().objects.get(username="demo").check_password("nueva")
     call_command("cargar_demo")
     assert Movement.objects.exists()
 
