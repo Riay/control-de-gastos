@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { useHealth, useLogout, useSession } from "./api/hooks";
+import { IconCalendar, IconCard, IconDebt, IconHome, IconList, IconLogout, IconRepeat } from "./components/Icons";
 import { State } from "./components/State";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { UpdatePrompt } from "./components/UpdatePrompt";
@@ -14,12 +15,12 @@ import { ResumenPage } from "./features/resumen/ResumenPage";
 import { TarjetasPage } from "./features/tarjetas/TarjetasPage";
 
 const NAV = [
-  ["/", "Resumen"],
-  ["/agenda", "Agenda"],
-  ["/tarjetas", "Tarjetas"],
-  ["/fijos", "Fijos"],
-  ["/deudas", "Deudas"],
-  ["/movimientos", "Movimientos"],
+  ["/", "Resumen", IconHome],
+  ["/agenda", "Agenda", IconCalendar],
+  ["/tarjetas", "Tarjetas", IconCard],
+  ["/fijos", "Fijos", IconRepeat],
+  ["/deudas", "Deudas", IconDebt],
+  ["/movimientos", "Movimientos", IconList],
 ] as const;
 
 const accessEnd = (iso: string) =>
@@ -48,29 +49,45 @@ export default function App() {
 
   return (
     <div className="shell">
-      {session.data.demo && (
-        <p className="demo-bar" role="note">
-          Demo con datos ficticios · los cambios se borran cada noche
-          {session.data.demo.expira && ` · tu acceso vence ${accessEnd(session.data.demo.expira)}`}
-        </p>
-      )}
-      <header className="band">
-        <div className="band-in">
-          <span className="brand">Mis Finanzas</span>
-          <nav aria-label="Secciones">
-            {NAV.map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === "/"}>
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-          <ThemeToggle />
-          <button className="ghost on-band" onClick={() => logout.mutate()}>
-            Salir
+      <aside className="rail">
+        <span className="logo" aria-hidden="true">
+          MF
+        </span>
+        <nav aria-label="Secciones">
+          {NAV.map(([to, label, Icon]) => (
+            <NavLink key={to} to={to} end={to === "/"} aria-label={label}>
+              <Icon />
+              <span className="tip">{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="bottom">
+          <button type="button" aria-label="Salir" onClick={() => logout.mutate()}>
+            <IconLogout />
+            <span className="tip">Salir</span>
           </button>
         </div>
-      </header>
+      </aside>
+      <div className="main">
+        <div className="topbar">
+          <ThemeToggle />
+          <span className="who">
+            <span className="avatar" aria-hidden="true">
+              {(session.data.username ?? "?").slice(0, 1)}
+            </span>
+            <span>{session.data.username}</span>
+          </span>
+          <button type="button" className="icon-btn show-sm" aria-label="Salir" onClick={() => logout.mutate()}>
+            <IconLogout />
+          </button>
+        </div>
       <main className="page">
+        {session.data.demo && (
+          <p className="demo-bar" role="note">
+            Demo con datos ficticios · los cambios se borran cada noche
+            {session.data.demo.expira && ` · tu acceso vence ${accessEnd(session.data.demo.expira)}`}
+          </p>
+        )}
         <Routes>
           <Route path="/" element={<ResumenPage />} />
           <Route path="/agenda" element={<AgendaPage />} />
@@ -82,6 +99,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="foot">v{health.data?.version ?? "—"}</footer>
+      </div>
       <UpdatePrompt />
     </div>
   );

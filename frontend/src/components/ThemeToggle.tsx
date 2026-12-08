@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { flushSync } from "react-dom";
 
 import { effectiveTheme, saveTheme, type Theme } from "../lib/theme";
 
@@ -14,19 +15,35 @@ const Moon = () => (
   </svg>
 );
 
-/** Botón de la barra: muestra el modo al que cambiarás. */
+/** Botón de tema: muestra el modo al que cambiarás y lo revela en un círculo desde el botón. */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(effectiveTheme);
   const next: Theme = theme === "dark" ? "light" : "dark";
   const label = next === "dark" ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
+
+  const change = (x: number, y: number) => {
+    const apply = () => {
+      saveTheme(next);
+      setTheme(next);
+    };
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || typeof document.startViewTransition !== "function") return apply();
+    const root = document.documentElement.style;
+    root.setProperty("--vt-x", `${x}px`);
+    root.setProperty("--vt-y", `${y}px`);
+    root.setProperty("--vt-r", `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+    document.startViewTransition(() => flushSync(apply));
+  };
+
   return (
     <button
-      className="ghost on-band theme-btn"
+      type="button"
+      className="icon-btn"
       aria-label={label}
       title={label}
-      onClick={() => {
-        saveTheme(next);
-        setTheme(next);
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        change(r.left + r.width / 2, r.top + r.height / 2);
       }}
     >
       {next === "dark" ? <Moon /> : <Sun />}
