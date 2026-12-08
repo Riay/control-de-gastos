@@ -104,14 +104,18 @@ Uso diario:
 Cuando salga una versión (la app avisa **"Hay una versión nueva"** solo después de actualizar el servidor):
 
 ```powershell
-cd $HOME\control-de-gastos\deploy
-$version = "0.3.0"                 # la versión nueva, sin la "v"
+cd $HOME\control-de-gastos
+git pull                           # trae docker-compose.yml y scripts de la versión nueva
+cd deploy
+$version = "0.5.0"                 # la versión nueva, sin la "v"
 (Get-Content .env) -replace '^APP_TAG=.*', "APP_TAG=$version" | Set-Content .env
 Select-String -Path .env -Pattern '^APP_TAG'   # debe mostrar la versión nueva
 docker compose exec backup sh -c 'pg_dump --no-owner --clean --if-exists | gzip > /backups/pre-update-$(date +%Y%m%d-%H%M).sql.gz'
 docker compose pull
 docker compose up -d
 ```
+
+Si descargaste el proyecto como ZIP en vez de `git clone`, vuelve a descargarlo y copia encima todo menos `deploy\.env` y `deploy\backups\`: las versiones nuevas pueden traer cambios en `docker-compose.yml`, no solo en las imágenes.
 
 No edites `.env` con `notepad` en el mismo bloque de comandos: PowerShell no espera a que guardes y seguiría con la versión anterior. Las migraciones de la base de datos corren solas al arrancar. Después, regresa a la app: aparece **"Hay una versión nueva"** (o recarga con F5) → **Actualizar**. Para regresar a la versión anterior, pon el `APP_TAG` previo y repite `pull` y `up -d`.
 
