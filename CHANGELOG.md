@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Riay/control-de-gastos/compare/v0.7.0...v0.8.0) (2026-12-08)
+
+
+### Funciones nuevas
+
+* rediseño del tablero con menú lateral, acento ámbar y transición de tema ([#35](https://github.com/Riay/control-de-gastos/issues/35)) ([8a79fac](https://github.com/Riay/control-de-gastos/commit/8a79fac171a66ea00ae0fbb0cf1e67dd3f561f08))
+
 ## [0.7.0](https://github.com/Riay/control-de-gastos/compare/v0.6.2...v0.7.0) (2026-12-08)
 
 
