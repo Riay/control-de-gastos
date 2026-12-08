@@ -25,8 +25,23 @@ export default defineConfig({
       },
       workbox: {
         // La API nunca se cachea: los saldos deben ser siempre los del servidor.
-        navigateFallbackDenylist: [/^\/api\//, /^\/admin\//, /^\/static\//],
-        runtimeCaching: [],
+        // Las páginas van primero a la red: así, si Cloudflare Access pide volver a entrar (PIN),
+        // la redirección llega al navegador. Sin red, se usa la última copia.
+        navigateFallback: null,
+        // index.html fuera del precache: si no, el service worker respondería "/" sin pasar por la red.
+        globIgnores: ["**/index.html"],
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" && !/^\/(api|admin|static)\//.test(url.pathname),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "paginas",
+              networkTimeoutSeconds: 4,
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

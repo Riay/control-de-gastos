@@ -34,7 +34,16 @@ export default function App() {
   const inviteToken = pathname.match(/^\/invitacion\/([\w-]+)$/)?.[1];
   if (inviteToken) return <InvitePage token={inviteToken} />;
   if (session.isPending) return <State kind="loading">Cargando…</State>;
-  if (session.isError) return <State kind="error">No hay conexión con el servidor. Revisa que esté encendido.</State>;
+  if (session.isError)
+    return (
+      <State kind="error">
+        <p>No se pudo conectar con el servidor.</p>
+        <p>Si entras con PIN por correo, tu acceso pudo vencer. Si no, revisa que el servidor esté encendido.</p>
+        <button type="button" className="pri" onClick={() => window.location.reload()}>
+          Volver a entrar
+        </button>
+      </State>
+    );
   if (!session.data.authenticated) return <LoginPage />;
 
   return (
