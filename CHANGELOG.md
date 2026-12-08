@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/Riay/control-de-gastos/compare/v0.5.0...v0.5.1) (2026-12-08)
+
+
+### Documentación
+
+* actualizar también docker-compose.yml al subir de versión ([#25](https://github.com/Riay/control-de-gastos/issues/25)) ([da3e283](https://github.com/Riay/control-de-gastos/commit/da3e283e518d09352882ddbe2c036dfa5e1267e1))
+
 ## [0.5.0](https://github.com/Riay/control-de-gastos/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
