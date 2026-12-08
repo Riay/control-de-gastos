@@ -16,7 +16,7 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 DEBUG = False
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.0")  # x-release-please-version
+APP_VERSION = os.environ.get("APP_VERSION", "0.9.0")  # x-release-please-version
 
 # Instancia de demostración (datos ficticios, ver docs/operations/demo.md).
 DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() == "true"
