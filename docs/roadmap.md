@@ -27,6 +27,8 @@ Estado de paridad con la versión 0 (artifact) y lo que sigue. Cada línea es un
 - [x] Modo oscuro (sigue al sistema o se fija con el botón de la barra)
 - [x] Pasar un pago de la agenda a deudas sin fecha y regresarlo
 - [x] Pagos ligados a fechas que ya no existen en el calendario del fijo se reconocen (ej. nómina con día cambiado)
+- [x] Acceso remoto por Cloudflare Tunnel + Access (PIN por correo)
+- [x] Demo pública con datos ficticios que se restaura cada noche ([guía](operations/demo.md))
 
 ## v0.5 — Importación
 

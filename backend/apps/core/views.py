@@ -31,13 +31,20 @@ def health(_request: Request) -> Response:
     return Response({"status": "ok" if db == "ok" else "degraded", "db": db, "version": settings.APP_VERSION}, code)
 
 
+def session_data(user) -> dict:
+    data = {"authenticated": user.is_authenticated, "username": user.get_username() or None}
+    if settings.DEMO_MODE:
+        # Las credenciales de la demo son públicas a propósito: se muestran en la pantalla de acceso.
+        data["demo"] = {"username": settings.DEMO_USERNAME, "password": settings.DEMO_PASSWORD}
+    return data
+
+
 @ensure_csrf_cookie
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def session(request: Request) -> Response:
     """Entrega la cookie CSRF y dice si hay sesión activa."""
-    user = request.user
-    return Response({"authenticated": user.is_authenticated, "username": user.get_username() or None})
+    return Response(session_data(request.user))
 
 
 @api_view(["POST"])
@@ -52,7 +59,7 @@ def login_view(request: Request) -> Response:
     if user is None:
         return Response({"detail": "Usuario o contraseña incorrectos."}, status=status.HTTP_400_BAD_REQUEST)
     login(request, user)
-    return Response({"authenticated": True, "username": user.get_username()})
+    return Response(session_data(user))
 
 
 @api_view(["POST"])

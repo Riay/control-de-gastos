@@ -1,6 +1,7 @@
 # Despliegue en servidor propio o en tu PC.
 #   Solo esta PC:        docs/operations/instalacion-windows.md
 #   Servidor con túnel:  docs/operations/despliegue.md  (COMPOSE_PROFILES=tunnel en .env)
+#   Demo para clientes:  docs/operations/demo.md        (COMPOSE_PROFILES=tunnel,demo)
 #   docker compose up -d
 name: mis-finanzas
 
@@ -55,10 +56,12 @@ services:
   tunnel:
     <<: *restart
     profiles: [tunnel] # opcional: acceso desde fuera de la PC
-    image: cloudflare/cloudflared:2025.11.1
+    image: cloudflare/cloudflared:2026.12.0
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    # También entra a la red de la demo para publicar demo.<dominio> → http://web-demo:8080.
+    networks: [default, demo]
     depends_on: [web]
 
   backup:
@@ -78,5 +81,75 @@ services:
       db:
         condition: service_healthy
 
+  # --- Demo con datos ficticios (perfil "demo") ------------------------------
+  # Instancia aparte: su propia base de datos y su propia red. En esa red, api-demo
+  # responde como "api", así el mismo nginx de la imagen web le manda /api a la demo
+  # y nunca toca tus datos reales.
+  db-demo:
+    <<: *restart
+    profiles: [demo]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-demo-data:/var/lib/postgresql/data
+    networks: [demo]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-demo:
+    <<: *restart
+    profiles: [demo]
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/control-de-gastos-api:${APP_TAG:-latest}
+    environment: &demo-env
+      DATABASE_URL: postgres://demo:${POSTGRES_PASSWORD}@db-demo:5432/demo
+      DJANGO_SECRET_KEY: ${DEMO_SECRET_KEY:?Define DEMO_SECRET_KEY en .env para la demo}
+      DJANGO_ALLOWED_HOSTS: ${DEMO_HOST:-localhost},localhost,127.0.0.1,api
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://${DEMO_HOST:-localhost}
+      DJANGO_SECURE_COOKIES: "true"
+      DEMO_MODE: "true"
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo}
+      TZ: America/Mexico_City
+    networks:
+      demo:
+        aliases: [api]
+    depends_on:
+      db-demo:
+        condition: service_healthy
+
+  web-demo:
+    <<: *restart
+    profiles: [demo]
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/control-de-gastos-web:${APP_TAG:-latest}
+    networks: [demo]
+    depends_on:
+      api-demo:
+        condition: service_healthy
+
+  # Carga los datos ficticios la primera vez y los restaura cada noche a las 03:00.
+  demo-reset:
+    <<: *restart
+    profiles: [demo]
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER}/control-de-gastos-api:${APP_TAG:-latest}
+    command: ["python", "manage.py", "cargar_demo", "--programar"]
+    init: true
+    environment: *demo-env
+    networks: [demo]
+    depends_on:
+      api-demo:
+        condition: service_healthy
+
+networks:
+  default:
+  # internal: la demo no necesita salir a internet; solo el túnel la alcanza.
+  demo:
+    internal: true
+
 volumes:
   db-data:
+  db-demo-data:

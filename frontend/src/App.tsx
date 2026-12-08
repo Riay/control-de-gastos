@@ -32,6 +32,11 @@ export default function App() {
 
   return (
     <div className="shell">
+      {session.data.demo && (
+        <p className="demo-bar" role="note">
+          Demo con datos ficticios · los cambios se borran cada noche
+        </p>
+      )}
       <header className="band">
         <div className="band-in">
           <span className="brand">Mis Finanzas</span>
