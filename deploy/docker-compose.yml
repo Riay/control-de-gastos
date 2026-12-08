@@ -113,7 +113,7 @@ services:
       DJANGO_CSRF_TRUSTED_ORIGINS: https://${DEMO_HOST:-localhost}
       DJANGO_SECURE_COOKIES: "true"
       DEMO_MODE: "true"
-      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       TZ: America/Mexico_City
     networks:
       demo:

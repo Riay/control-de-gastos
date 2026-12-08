@@ -1,10 +1,11 @@
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { useHealth, useLogout, useSession } from "./api/hooks";
 import { State } from "./components/State";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { AgendaPage } from "./features/agenda/AgendaPage";
+import { InvitePage } from "./features/auth/InvitePage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { DeudasPage } from "./features/deudas/DeudasPage";
 import { FijosPage } from "./features/fijos/FijosPage";
@@ -21,11 +22,17 @@ const NAV = [
   ["/movimientos", "Movimientos"],
 ] as const;
 
+const accessEnd = (iso: string) =>
+  new Date(iso).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
 export default function App() {
   const session = useSession();
   const health = useHealth();
   const logout = useLogout();
+  const { pathname } = useLocation();
 
+  const inviteToken = pathname.match(/^\/invitacion\/([\w-]+)$/)?.[1];
+  if (inviteToken) return <InvitePage token={inviteToken} />;
   if (session.isPending) return <State kind="loading">Cargando…</State>;
   if (session.isError) return <State kind="error">No hay conexión con el servidor. Revisa que esté encendido.</State>;
   if (!session.data.authenticated) return <LoginPage />;
@@ -35,6 +42,7 @@ export default function App() {
       {session.data.demo && (
         <p className="demo-bar" role="note">
           Demo con datos ficticios · los cambios se borran cada noche
+          {session.data.demo.expira && ` · tu acceso vence ${accessEnd(session.data.demo.expira)}`}
         </p>
       )}
       <header className="band">

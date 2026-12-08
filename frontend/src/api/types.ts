@@ -6,8 +6,8 @@ export type IsoDate = string;
 export type Session = {
   authenticated: boolean;
   username: string | null;
-  /** Solo en la instancia de demostración: credenciales públicas para entrar. */
-  demo?: { username: string; password: string };
+  /** Solo en la demo. `expira`: fin del acceso cuando se entró con liga de invitación. */
+  demo?: { expira: string | null };
 };
 export type Health = { status: string; db: string; version: string };
 

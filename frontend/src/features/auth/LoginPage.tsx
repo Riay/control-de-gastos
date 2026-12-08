@@ -5,8 +5,8 @@ import { useLogin, useSession } from "../../api/hooks";
 export function LoginPage() {
   const login = useLogin();
   const demo = useSession().data?.demo;
-  const [username, setUsername] = useState(demo?.username ?? "");
-  const [password, setPassword] = useState(demo?.password ?? "");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -19,8 +19,7 @@ export function LoginPage() {
         <h1>Mis Finanzas</h1>
         {demo && (
           <p className="demo-note">
-            Demo con datos ficticios. Entra con usuario <strong>{demo.username}</strong> y contraseña{" "}
-            <strong>{demo.password}</strong>. Puedes capturar y borrar: todo se restaura cada noche.
+            Esta demo es privada. Entra con la liga de invitación que te compartieron; si ya venció, pide una nueva.
           </p>
         )}
         <label>
