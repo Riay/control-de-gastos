@@ -11,11 +11,13 @@ import {
 import type { CardPayment, Fortnight, Occurrence, PlainMovement } from "../../api/types";
 import { MonthPicker } from "../../components/MonthPicker";
 import { State } from "../../components/State";
-import { currentMonth, money, monthName, shortDate, toNumber } from "../../lib/format";
+import { agendaItems, pendientes } from "../../lib/dashboard";
+import { currentMonth, money, monthName, shortDate, todayIso, toNumber } from "../../lib/format";
+import { AgendaBoard } from "./AgendaBoard";
 import { CardPayModal, DeferCardModal } from "./CardModals";
 import { AdjustModal, PayOccurrenceModal } from "./OccurrenceModals";
 
-type Dialog =
+export type Dialog =
   | { kind: "pay"; occ: Occurrence }
   | { kind: "adjust"; occ: Occurrence }
   | { kind: "card-pay"; item: CardPayment }
@@ -258,23 +260,81 @@ function FortnightSection({ q, second, open }: { q: Fortnight; second: boolean; 
   );
 }
 
+const VIEW_KEY = "agenda-vista";
+const savedView = (): "lista" | "tablero" => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "tablero" ? "tablero" : "lista";
+  } catch {
+    return "lista";
+  }
+};
+
 export function AgendaPage() {
   const [mes, setMes] = useState(currentMonth());
+  const [view, setView] = useState(savedView);
   const [dialog, setDialog] = useState<Dialog>(null);
   const agenda = useAgenda(mes);
   const cards = useCards();
   const close = () => setDialog(null);
+  const hoy = todayIso();
+
+  const changeView = (v: "lista" | "tablero") => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* sin almacenamiento: dura solo esta visita */
+    }
+  };
+
+  const items = agenda.data ? agendaItems(agenda.data, hoy) : [];
+  const faltan = pendientes(items);
+  const vencidos = faltan.filter((i) => i.vencido).length;
+  const hechos = items.filter((i) => i.hecho).length;
 
   return (
     <>
       <div className="bar">
-        <h1>Agenda</h1>
+        <div>
+          <h1>Agenda</h1>
+          {agenda.data && (
+            <p className="mut small counts">
+              {faltan.length} pendientes
+              {vencidos > 0 && (
+                <>
+                  {" · "}
+                  <b className="red">
+                    {vencidos} {vencidos === 1 ? "vencido" : "vencidos"}
+                  </b>
+                </>
+              )}
+              {" · "}
+              {hechos} hechos
+            </p>
+          )}
+        </div>
         <MonthPicker mes={mes} onChange={setMes} />
+      </div>
+      <div className="seg" role="tablist" aria-label="Vista de la agenda">
+        {(["lista", "tablero"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            className={view === v ? "on" : ""}
+            onClick={() => changeView(v)}
+          >
+            {v === "lista" ? "Lista" : "Tablero"}
+          </button>
+        ))}
       </div>
       {agenda.isPending ? (
         <State kind="loading">Armando tu agenda…</State>
       ) : agenda.isError ? (
         <State kind="error">{agenda.error.message}</State>
+      ) : view === "tablero" ? (
+        <AgendaBoard agenda={agenda.data} hoy={hoy} open={setDialog} />
       ) : (
         agenda.data.quincenas.map((q, i) => <FortnightSection key={q.desde} q={q} second={i === 1} open={setDialog} />)
       )}
@@ -287,4 +347,3 @@ export function AgendaPage() {
     </>
   );
 }
-

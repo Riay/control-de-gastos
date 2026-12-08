@@ -363,3 +363,35 @@ tr.sel td { background: var(--accent-soft); }
   .stat .chip { margin-bottom: 10px; }
   .stat-v { font-size: 20px; }
 }
+
+/* --- Agenda: selector de vista y tablero --- */
+.counts { margin: 2px 0 0; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 4px; }
+.seg button { border: 0; background: transparent; padding: 6px 16px; border-radius: 8px; font-size: 14px; color: var(--mut); }
+.seg button.on { background: var(--rail); color: var(--rail-ink); }
+.seg button:hover:not(.on) { color: var(--ink); }
+.board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; align-items: start; }
+.board-col { background: var(--row-hover); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 12px; min-width: 0; }
+.board-col header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.board-col h2 { margin: 0; font-size: 14px; flex: 1; }
+.board-col .count { font-size: 12px; font-weight: 600; color: var(--mut); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 0 8px; }
+.board-col .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.board-col .dot.red { background: var(--red); }
+.board-col .dot.ok { background: var(--ok); }
+.board-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board-empty { margin: 4px 2px; }
+.bcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; box-shadow: var(--shadow); }
+.bcard p { margin: 0; }
+.bcard .chip { width: 30px; height: 30px; border-radius: 9px; }
+.bcard-body { min-width: 0; }
+.bcard-body .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcard-amt { margin-top: 4px !important; font-weight: 600; }
+.bcard button { grid-column: 1 / -1; margin-top: 6px; }
+.bcard.done { opacity: 0.7; }
+.bcard.done .nm { text-decoration: line-through; text-decoration-color: var(--mut); }
+.board-col.red .bcard { border-left: 3px solid var(--red); }
+
+@media (max-width: 1100px) {
+  .board { grid-template-columns: repeat(4, minmax(240px, 80vw)); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .board-col { scroll-snap-align: start; }
+}
