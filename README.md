@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/Riay/control-de-gastos/actions/workflows/ci.yml/badge.svg)](https://github.com/Riay/control-de-gastos/actions/workflows/ci.yml)
 [![Release](https://github.com/Riay/control-de-gastos/actions/workflows/release.yml/badge.svg)](https://github.com/Riay/control-de-gastos/actions/workflows/release.yml)
-[![Última versión](https://img.shields.io/github/v/release/Riay/control-de-gastos?color=1240e0&label=versi%C3%B3n)](https://github.com/Riay/control-de-gastos/releases)
-![Python 3.13](https://img.shields.io/badge/python-3.13-1240e0)
-![Django 5.2 LTS](https://img.shields.io/badge/django-5.2_LTS-1240e0)
-![React 19](https://img.shields.io/badge/react-19-1240e0)
+[![Última versión](https://img.shields.io/github/v/release/Riay/control-de-gastos?color=c98a12&label=versi%C3%B3n)](https://github.com/Riay/control-de-gastos/releases)
+![Python 3.13](https://img.shields.io/badge/python-3.13-c98a12)
+![Django 5.2 LTS](https://img.shields.io/badge/django-5.2_LTS-c98a12)
+![React 19](https://img.shields.io/badge/react-19-c98a12)
 
 Aplicación personal para controlar gastos e ingresos, pagar tarjetas de crédito sin generar intereses de más y llegar a una meta de ahorro con fecha. Funciona en PC y celular como app instalable (PWA) y corre en un servidor propio.
 

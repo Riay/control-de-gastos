@@ -21,7 +21,7 @@ export function applyTheme(theme: Theme | null): void {
   if (theme) root.dataset.theme = theme;
   else delete root.dataset.theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute("content", (theme ?? effectiveTheme()) === "dark" ? "#14224f" : "#1240e0");
+  meta?.setAttribute("content", (theme ?? effectiveTheme()) === "dark" ? "#0b0908" : "#231c18");
 }
 
 export function saveTheme(theme: Theme): void {
