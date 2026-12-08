@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Riay/control-de-gastos/compare/v0.5.1...v0.6.0) (2026-12-08)
+
+
+### Funciones nuevas
+
+* ligas de invitación a la demo que caducan solas ([#27](https://github.com/Riay/control-de-gastos/issues/27)) ([144c7c3](https://github.com/Riay/control-de-gastos/commit/144c7c3ad58a2b4295692addcb7a649feaeb7953))
+
 ## [0.5.1](https://github.com/Riay/control-de-gastos/compare/v0.5.0...v0.5.1) (2026-12-08)
 
 
