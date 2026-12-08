@@ -114,6 +114,7 @@ services:
       DJANGO_SECURE_COOKIES: "true"
       DEMO_MODE: "true"
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_SESSION_MINUTES: ${DEMO_SESSION_MINUTES:-30}
       TZ: America/Mexico_City
     networks:
       demo:

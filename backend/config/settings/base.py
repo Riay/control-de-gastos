@@ -21,6 +21,8 @@ APP_VERSION = os.environ.get("APP_VERSION", "0.6.2")  # x-release-please-version
 # Instancia de demostración (datos ficticios, ver docs/operations/demo.md).
 DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() == "true"
 DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
+# Duración de la sesión de quien entra con el código de Cloudflare Access.
+DEMO_SESSION_MINUTES = int(os.environ.get("DEMO_SESSION_MINUTES", "30"))
 # Contraseña del usuario demo para el dueño. Vacía = nadie entra con contraseña, solo con invitación.
 DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "")
 
@@ -44,6 +46,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.core.middleware.DemoInviteMiddleware",
+    "apps.core.middleware.DemoAccessMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
