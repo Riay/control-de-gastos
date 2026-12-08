@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/Riay/control-de-gastos/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Funciones nuevas
+
+* instancia de demo con datos ficticios y cloudflared 2026.12.0 ([#23](https://github.com/Riay/control-de-gastos/issues/23)) ([79b4b4e](https://github.com/Riay/control-de-gastos/commit/79b4b4e9291cb5f90c34aa266e2930e1580c81b0))
+
 ## [0.4.0](https://github.com/Riay/control-de-gastos/compare/v0.3.2...v0.4.0) (2026-12-05)
 
 
